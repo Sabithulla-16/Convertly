@@ -1,0 +1,50 @@
+services:
+  - type: web
+    name: convertly-api
+    runtime: docker
+    rootDir: backend
+    dockerfilePath: ./Dockerfile
+    plan: free
+    healthCheckPath: /health
+    envVars:
+      - key: ENVIRONMENT
+        value: production
+      - key: LOG_LEVEL
+        value: INFO
+      - key: MAX_FILE_SIZE_MB
+        value: "50"
+      - key: FILE_TTL_HOURS
+        value: "24"
+      - key: ENABLE_LIBREOFFICE
+        value: "true"
+      - key: ENABLE_PANDOC
+        value: "true"
+      - key: ENABLE_AGPL_PDF_TOOLS
+        value: "false"
+      - key: CORS_ORIGINS
+        sync: false
+      - key: SUPABASE_URL
+        sync: false
+      - key: SUPABASE_SERVICE_ROLE_KEY
+        sync: false
+      - key: IP_HASH_SALT
+        generateValue: true
+      - key: SENTRY_DSN
+        sync: false
+
+  - type: cron
+    name: convertly-cleanup-cron
+    runtime: docker
+    rootDir: backend
+    dockerfilePath: ./Dockerfile
+    schedule: "0 * * * *"
+    dockerCommand: "python -m scripts.cleanup"
+    envVars:
+      - key: ENVIRONMENT
+        value: production
+      - key: FILE_TTL_HOURS
+        value: "24"
+      - key: SUPABASE_URL
+        sync: false
+      - key: SUPABASE_SERVICE_ROLE_KEY
+        sync: false

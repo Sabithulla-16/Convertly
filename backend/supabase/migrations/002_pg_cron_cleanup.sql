@@ -1,0 +1,21 @@
+-- Optional Option 2: pg_cron + pg_net calling a Supabase Edge Function
+-- (Runs inside Supabase even if the Render free-tier web service is asleep.)
+--
+-- Prerequisites in Supabase Dashboard -> Database -> Extensions:
+--   1. Enable `pg_cron`
+--   2. Enable `pg_net`
+--   3. Deploy a Supabase Edge Function `cleanup-expired` that uses the
+--      Supabase JS Storage API (`supabase.storage.from(bucket).remove(...)`)
+--      and updates `public.jobs` (never delete from `storage.objects` via raw SQL).
+--
+-- Example hourly schedule:
+-- SELECT cron.schedule(
+--   'valtry-hourly-cleanup',
+--   '0 * * * *',
+--   $$
+--   SELECT net.http_post(
+--     url := 'https://<PROJECT_REF>.supabase.co/functions/v1/cleanup-expired',
+--     headers := '{"Authorization": "Bearer <SERVICE_ROLE_OR_FUNCTION_SECRET>"}'::jsonb
+--   );
+--   $$
+-- );

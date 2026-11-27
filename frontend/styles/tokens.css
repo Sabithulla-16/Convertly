@@ -1,0 +1,103 @@
+:root {
+  /* Backgrounds & Surfaces */
+  --bg: #ffffff;
+  --surface: #f7f8fa;
+  --border: #e3e6eb;
+
+  /* Typography */
+  --text: #14181f;
+  --text-muted: #5b6472;
+
+  /* Primary */
+  --primary: #2f5bea;
+  --primary-hover: #2449c4;
+  --primary-pressed: #1c3a9e;
+  --primary-tint: #eaf0ff;
+  --primary-text: #2f5bea;
+  --primary-foreground: #ffffff;
+
+  /* Status */
+  --status-success: #15803d;
+  --status-success-tint: rgba(21, 128, 61, 0.12);
+  --status-warning: #b45309;
+  --status-warning-tint: rgba(180, 83, 9, 0.12);
+  --status-error: #b91c1c;
+  --status-error-tint: rgba(185, 28, 28, 0.12);
+  --status-info: #2f5bea;
+  --status-info-tint: #eaf0ff;
+
+  /* Category Accents (solid icon + 12% tint tile) */
+  --cat-documents: #2563eb;
+  --cat-documents-tint: rgba(37, 99, 235, 0.12);
+  --cat-spreadsheets: #15803d;
+  --cat-spreadsheets-tint: rgba(21, 128, 61, 0.12);
+  --cat-presentations: #c2410c;
+  --cat-presentations-tint: rgba(194, 65, 12, 0.12);
+  --cat-pdf: #dc2626;
+  --cat-pdf-tint: rgba(220, 38, 38, 0.12);
+  --cat-images: #7c3aed;
+  --cat-images-tint: rgba(124, 58, 237, 0.12);
+  --cat-text: #0f766e;
+  --cat-text-tint: rgba(15, 118, 110, 0.12);
+
+  /* Radii */
+  --radius-card: 12px;
+  --radius-control: 8px;
+  --radius-pill: 999px;
+
+  /* Spacing (8px base scale) */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 16px;
+  --space-4: 24px;
+  --space-5: 32px;
+  --space-6: 48px;
+  --space-7: 64px;
+
+  color-scheme: light;
+}
+
+.dark {
+  /* Backgrounds & Surfaces */
+  --bg: #0e1116;
+  --surface: #161b22;
+  --border: #2a313b;
+
+  /* Typography */
+  --text: #e8ebf0;
+  --text-muted: #9aa4b2;
+
+  /* Primary */
+  --primary: #2f5bea;
+  --primary-hover: #2449c4;
+  --primary-pressed: #1c3a9e;
+  --primary-tint: rgba(47, 91, 234, 0.16);
+  --primary-text: #6b8ff8;
+  --primary-foreground: #ffffff;
+
+  /* Status (lightened for WCAG AA on #0E1116 / #161B22) */
+  --status-success: #4ade80;
+  --status-success-tint: rgba(74, 222, 128, 0.12);
+  --status-warning: #fbbf24;
+  --status-warning-tint: rgba(251, 191, 36, 0.12);
+  --status-error: #f87171;
+  --status-error-tint: rgba(248, 113, 113, 0.12);
+  --status-info: #6b8ff8;
+  --status-info-tint: rgba(107, 143, 248, 0.14);
+
+  /* Category Accents (lightened for WCAG AA on #161B22 + 12% tint) */
+  --cat-documents: #60a5fa;
+  --cat-documents-tint: rgba(96, 165, 250, 0.12);
+  --cat-spreadsheets: #4ade80;
+  --cat-spreadsheets-tint: rgba(74, 222, 128, 0.12);
+  --cat-presentations: #fb923c;
+  --cat-presentations-tint: rgba(251, 146, 60, 0.12);
+  --cat-pdf: #f87171;
+  --cat-pdf-tint: rgba(248, 113, 113, 0.12);
+  --cat-images: #a78bfa;
+  --cat-images-tint: rgba(167, 139, 250, 0.12);
+  --cat-text: #2dd4bf;
+  --cat-text-tint: rgba(45, 212, 191, 0.12);
+
+  color-scheme: dark;
+}
