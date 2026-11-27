@@ -19,9 +19,11 @@ export function ResultCard({ state, onConvertAnother }: ResultCardProps) {
   const originalName = state.files[0]?.name;
   const displayFilename =
     job.output_filename ||
-    (originalName && state.targetFormat
-      ? `${originalName.replace(/\.[^.]+$/, '')}.${state.targetFormat}`
-      : `converted.${state.targetFormat || 'file'}`);
+    (state.files.length > 1 && state.targetFormat === 'pdf'
+      ? 'merged.pdf'
+      : originalName && state.targetFormat
+        ? `${originalName.replace(/\.[^.]+$/, '')}.${state.targetFormat}`
+        : `converted.${state.targetFormat || 'file'}`);
 
   const expiryText = formatExpiryCountdown(job.expires_at);
   const showBestEffort = state.isBestEffort || state.warnings.length > 0;
