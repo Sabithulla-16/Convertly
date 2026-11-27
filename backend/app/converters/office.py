@@ -157,6 +157,7 @@ class OfficeConverter(BaseConverter):
             try:
                 preexec_fn = make_subprocess_resource_limiter(
                     cpu_seconds=self._timeout_seconds,
+                    memory_bytes=None,
                 )
                 spawn_kwargs: dict[str, Any] = {
                     "stdout": asyncio.subprocess.PIPE,

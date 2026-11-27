@@ -10,6 +10,7 @@ from app.converters.base import ConversionError, ConversionResult
 from app.core.limits import kill_process_group, make_subprocess_resource_limiter
 
 _OOM_EXIT_CODES = frozenset({-9, 137, -6, 134})
+_OFFICE_FORMATS = frozenset({"doc", "docx", "ppt", "pptx", "xls", "xlsx", "odt", "ods", "odp", "rtf"})
 
 
 async def run_conversion_in_subprocess(
@@ -45,9 +46,10 @@ async def run_conversion_in_subprocess(
         str(result_json_path),
     ]
 
+    is_office = source_format.lower() in _OFFICE_FORMATS or target_format.lower() in _OFFICE_FORMATS
     preexec_fn = make_subprocess_resource_limiter(
         cpu_seconds=cpu_limit_seconds,
-        memory_bytes=memory_limit_mb * 1024 * 1024,
+        memory_bytes=None if is_office else memory_limit_mb * 1024 * 1024,
     )
     spawn_kwargs: dict[str, Any] = {
         "stdout": asyncio.subprocess.PIPE,

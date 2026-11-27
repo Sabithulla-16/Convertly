@@ -69,7 +69,7 @@ def validate_zip_safety(
 def make_subprocess_resource_limiter(
     *,
     cpu_seconds: int = 90,
-    memory_bytes: int = 350 * 1024 * 1024,
+    memory_bytes: int | None = 350 * 1024 * 1024,
 ) -> Callable[[], None] | None:
     """Return a POSIX preexec_fn enforcing CPU/memory limits, or None on Windows."""
     if resource is None or sys.platform.startswith("win"):
@@ -77,7 +77,8 @@ def make_subprocess_resource_limiter(
 
     def _apply_limits() -> None:  # pragma: no cover - Linux/Docker only
         resource.setrlimit(resource.RLIMIT_CPU, (cpu_seconds, cpu_seconds))
-        resource.setrlimit(resource.RLIMIT_AS, (memory_bytes, memory_bytes))
+        if memory_bytes is not None and memory_bytes > 0:
+            resource.setrlimit(resource.RLIMIT_AS, (memory_bytes, memory_bytes))
 
     return _apply_limits
 
