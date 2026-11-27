@@ -105,6 +105,11 @@ async def create_job(
     )
     job_queue: JobQueue | None = getattr(request.app.state, "job_queue", None)
     if job_queue is not None:
+        raw_extra = body.options.get("extra_input_paths")
+        if isinstance(raw_extra, list):
+            validated_extra = [_validate_object_path(str(p)) for p in raw_extra]
+            body.options["extra_input_paths"] = validated_extra
+        job_queue.set_job_options(UUID(str(row["id"])), body.options)
         job_queue.notify_new_job()
     return JobResponse(**row)
 

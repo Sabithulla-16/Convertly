@@ -448,12 +448,23 @@ export function useConverter({
       dispatch({ type: 'CREATING_JOB' });
 
       const firstFile = state.files[0]!;
+      const jobOptions: Record<string, unknown> = {
+        ...(state.options.quality !== undefined ? { quality: state.options.quality } : {}),
+        ...(state.options.width !== undefined ? { width: state.options.width } : {}),
+        ...(state.options.height !== undefined ? { height: state.options.height } : {}),
+        ...(state.options.pageRange ? { pages: state.options.pageRange, action: 'extract' } : {}),
+        ...(uploadedPaths.length > 1
+          ? { extra_input_paths: uploadedPaths.slice(1), action: 'merge' }
+          : {}),
+      };
+
       const job = await apiClient.createJob(
         {
           input_path: uploadedPaths[0]!,
           original_filename: firstFile.name,
           size_bytes: firstFile.size,
           target_format: state.targetFormat,
+          options: jobOptions,
         },
         { signal: controller.signal },
       );

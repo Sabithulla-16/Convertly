@@ -138,7 +138,7 @@ class OfficeConverter(BaseConverter):
             env["HOME"] = str(profile_dir)
             env["XDG_CONFIG_HOME"] = str(profile_dir / ".config")
             env["XDG_CACHE_HOME"] = str(profile_dir / ".cache")
-            env.setdefault("SAL_USE_VCLPLUGIN", "gen")
+            env["SAL_USE_VCLPLUGIN"] = "svp"
 
             cmd = [
                 soffice_bin,

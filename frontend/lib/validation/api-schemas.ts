@@ -58,6 +58,7 @@ export const createJobRequestSchema = z.object({
   original_filename: z.string().min(1),
   size_bytes: z.number().int().positive(),
   target_format: z.string().min(1),
+  options: z.record(z.unknown()).optional(),
 });
 
 export type CreateJobRequest = z.infer<typeof createJobRequestSchema>;

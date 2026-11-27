@@ -2,6 +2,7 @@
 
 from datetime import datetime
 from enum import Enum
+from typing import Any
 from uuid import UUID
 
 from pydantic import BaseModel, Field, field_validator
@@ -24,6 +25,7 @@ class JobCreateRequest(BaseModel):
     original_filename: str = Field(..., min_length=1, max_length=255)
     size_bytes: int = Field(..., gt=0)
     target_format: str = Field(..., min_length=1, max_length=16)
+    options: dict[str, Any] = Field(default_factory=dict)
 
     @field_validator("target_format")
     @classmethod

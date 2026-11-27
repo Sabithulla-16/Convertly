@@ -28,6 +28,16 @@ class JobQueue:
         self._queue: asyncio.Queue[QueuedJob] | None = None
         self._semaphore: asyncio.Semaphore | None = None
         self._wakeup_event: asyncio.Event | None = None
+        self._job_options: dict[UUID, dict[str, Any]] = {}
+
+    def set_job_options(self, job_id: UUID, options: dict[str, Any]) -> None:
+        """Store per-job options in memory for the worker to pick up."""
+        if options:
+            self._job_options[job_id] = dict(options)
+
+    def pop_job_options(self, job_id: UUID) -> dict[str, Any]:
+        """Retrieve and remove stored options for a claimed job."""
+        return self._job_options.pop(job_id, {})
 
     def _ensure_queue(self) -> asyncio.Queue[QueuedJob]:
         if self._queue is None:

@@ -4,7 +4,7 @@ FROM python:3.11-slim
 ENV PYTHONUNBUFFERED=1 \
     PYTHONDONTWRITEBYTECODE=1 \
     MALLOC_ARENA_MAX=2 \
-    SAL_USE_VCLPLUGIN=gen \
+    SAL_USE_VCLPLUGIN=svp \
     HOME=/tmp \
     PATH="/opt/venv/bin:$PATH"
 

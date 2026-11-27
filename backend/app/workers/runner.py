@@ -107,12 +107,14 @@ class JobRunner:
             return None
         if not row:
             return None
+        job_uuid = UUID(str(row["id"]))
         return QueuedJob(
-            job_id=UUID(str(row["id"])),
+            job_id=job_uuid,
             input_path=row["input_path"],
             source_format=row["source_format"],
             target_format=row["target_format"],
             original_filename=row["original_filename"],
+            options=self._queue.pop_job_options(job_uuid),
             attempts=int(row.get("attempts", 1)),
             max_attempts=int(row.get("max_attempts", 3)),
         )
@@ -212,6 +214,16 @@ class JobRunner:
             output_file = tmp_dir / f"output.{job.target_format}"
 
             await storage.download_to_file(job.input_path, input_file)
+            effective_options = dict(job.options)
+            raw_extra = effective_options.get("extra_input_paths")
+            if isinstance(raw_extra, list) and raw_extra:
+                local_extras: list[str] = []
+                for idx, extra_remote in enumerate(raw_extra, start=1):
+                    extra_local = tmp_dir / f"extra_{idx}.{job.source_format}"
+                    await storage.download_to_file(str(extra_remote), extra_local)
+                    local_extras.append(str(extra_local))
+                effective_options["extra_input_paths"] = local_extras
+                effective_options.setdefault("action", "merge")
             settings = get_settings()
             if job.source_format in _ZIP_FORMATS:
                 try:
@@ -233,13 +245,13 @@ class JobRunner:
                     output_path=output_file,
                     source_format=job.source_format,
                     target_format=job.target_format,
-                    options=job.options,
+                    options=effective_options,
                     timeout_seconds=self._timeout_seconds,
                     cpu_limit_seconds=settings.subprocess_cpu_limit_seconds,
                     memory_limit_mb=settings.subprocess_memory_limit_mb,
                 )
             else:
-                result = await converter.convert(input_file, output_file, job.options)
+                result = await converter.convert(input_file, output_file, effective_options)
 
             actual_output: Path = result.output_path
             if not actual_output.exists():
