@@ -15,12 +15,14 @@ export interface ConverterWorkspaceProps {
   defaultSource?: string;
   defaultTarget?: string;
   allowMultiFile?: boolean;
+  hideFormatSelectors?: boolean;
 }
 
 export function ConverterWorkspace({
   defaultSource,
   defaultTarget,
   allowMultiFile = false,
+  hideFormatSelectors = false,
 }: ConverterWorkspaceProps) {
   const {
     state,
@@ -128,6 +130,7 @@ export function ConverterWorkspace({
               targetFormat={state.targetFormat}
               options={state.options}
               disabled={isBusy}
+              hideFormatSelectors={hideFormatSelectors}
               canConvert={
                 state.files.length > 0 &&
                 !state.mixedGroups &&

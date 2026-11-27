@@ -35,7 +35,7 @@ export default function MergePdfPage() {
         </div>
       </div>
 
-      <ConverterWorkspace defaultTarget="pdf" allowMultiFile />
+      <ConverterWorkspace defaultSource="pdf" defaultTarget="pdf" allowMultiFile hideFormatSelectors />
 
       <RelatedTools tools={related} />
     </div>

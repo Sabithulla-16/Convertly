@@ -127,7 +127,11 @@ export default async function ConvertPairPage({ params }: ConvertPairPageProps) 
         </div>
       </div>
 
-      <ConverterWorkspace defaultSource={parsed.source} defaultTarget={parsed.target} />
+      <ConverterWorkspace
+        defaultSource={parsed.source}
+        defaultTarget={parsed.target}
+        hideFormatSelectors
+      />
 
       <section aria-labelledby="howto-heading" className="grid grid-cols-1 gap-8 md:grid-cols-2">
         <div className="space-y-3">

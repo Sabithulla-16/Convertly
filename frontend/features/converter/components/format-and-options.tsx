@@ -22,6 +22,7 @@ export interface FormatAndOptionsProps {
   targetFormat: string;
   options: ConversionOptions;
   disabled?: boolean;
+  hideFormatSelectors?: boolean;
   canConvert?: boolean;
   canSwap?: boolean;
   swapDisabledReason?: string;
@@ -44,6 +45,7 @@ export function FormatAndOptions({
   targetFormat,
   options,
   disabled = false,
+  hideFormatSelectors = false,
   canConvert = false,
   canSwap = false,
   swapDisabledReason = '',
@@ -147,87 +149,118 @@ export function FormatAndOptions({
 
   return (
     <div className="space-y-4 rounded-card border border-border bg-bg p-4 sm:p-5">
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-end">
-        <div className="min-w-0 flex-1 space-y-1.5">
-          <div className="flex items-center justify-between gap-2">
-            <label htmlFor={sourceSelectId} className="block text-sm font-medium text-text">
-              From
-            </label>
-            {isSourceLocked && onUnlockSource && (
-              <button
-                type="button"
-                onClick={onUnlockSource}
-                className="inline-flex items-center gap-1 rounded-control px-1.5 py-0.5 text-xs font-medium text-primary-text hover:underline"
-              >
-                <Pencil className="h-3 w-3" strokeWidth={1.75} aria-hidden="true" />
-                Edit
-              </button>
-            )}
+      {!hideFormatSelectors ? (
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-end">
+          <div className="min-w-0 flex-1 space-y-1.5">
+            <div className="flex items-center justify-between gap-2">
+              <label htmlFor={sourceSelectId} className="block text-sm font-medium text-text">
+                From
+              </label>
+              {isSourceLocked && onUnlockSource && (
+                <button
+                  type="button"
+                  onClick={onUnlockSource}
+                  className="inline-flex items-center gap-1 rounded-control px-1.5 py-0.5 text-xs font-medium text-primary-text hover:underline"
+                >
+                  <Pencil className="h-3 w-3" strokeWidth={1.75} aria-hidden="true" />
+                  Edit
+                </button>
+              )}
+            </div>
+            <FormatSelect
+              id={sourceSelectId}
+              label="From"
+              placeholder="Any format"
+              value={activeSource}
+              options={sourceOptions}
+              disabled={disabled || isSourceLocked}
+              loading={formatsLoading}
+              error={formatsError}
+              onRetry={onRetryFormats}
+              onChange={onSourceChange}
+            />
           </div>
-          <FormatSelect
-            id={sourceSelectId}
-            label="From"
-            placeholder="Any format"
-            value={activeSource}
-            options={sourceOptions}
-            disabled={disabled || isSourceLocked}
-            loading={formatsLoading}
-            error={formatsError}
-            onRetry={onRetryFormats}
-            onChange={onSourceChange}
-          />
-        </div>
 
-        <div className="flex justify-center sm:pb-0">
-          <Button
-            type="button"
-            variant="outline"
-            size="icon"
-            disabled={disabled || !canSwap}
-            onClick={onSwapFormats}
-            title={swapDisabledReason || 'Swap source and target formats'}
-            aria-label={swapDisabledReason || 'Swap source and target formats'}
-          >
-            <ArrowLeftRight className="hidden h-4 w-4 sm:block" strokeWidth={1.75} aria-hidden="true" />
-            <ArrowUpDown className="h-4 w-4 sm:hidden" strokeWidth={1.75} aria-hidden="true" />
-          </Button>
-        </div>
+          <div className="flex justify-center sm:pb-0">
+            <Button
+              type="button"
+              variant="outline"
+              size="icon"
+              disabled={disabled || !canSwap}
+              onClick={onSwapFormats}
+              title={swapDisabledReason || 'Swap source and target formats'}
+              aria-label={swapDisabledReason || 'Swap source and target formats'}
+            >
+              <ArrowLeftRight className="hidden h-4 w-4 sm:block" strokeWidth={1.75} aria-hidden="true" />
+              <ArrowUpDown className="h-4 w-4 sm:hidden" strokeWidth={1.75} aria-hidden="true" />
+            </Button>
+          </div>
 
-        <div className="min-w-0 flex-1 space-y-1.5">
-          <label htmlFor={targetSelectId} className="block text-sm font-medium text-text">
-            Convert to
-          </label>
-          <FormatSelect
-            id={targetSelectId}
-            label="Convert to"
-            placeholder="Select target"
-            value={targetFormat}
-            options={targetOptions}
-            disabled={disabled}
-            loading={formatsLoading}
-            error={formatsError}
-            onRetry={onRetryFormats}
-            onChange={onTargetChange}
-          />
-        </div>
+          <div className="min-w-0 flex-1 space-y-1.5">
+            <label htmlFor={targetSelectId} className="block text-sm font-medium text-text">
+              Convert to
+            </label>
+            <FormatSelect
+              id={targetSelectId}
+              label="Convert to"
+              placeholder="Select target"
+              value={targetFormat}
+              options={targetOptions}
+              disabled={disabled}
+              loading={formatsLoading}
+              error={formatsError}
+              onRetry={onRetryFormats}
+              onChange={onTargetChange}
+            />
+          </div>
 
-        {onConvert && (
-          <div className="sm:shrink-0">
+          {onConvert && (
+            <div className="sm:shrink-0">
+              <Button
+                type="button"
+                disabled={disabled || !canConvert || !optionsValidation.valid}
+                onClick={onConvert}
+                title={!canConvert ? 'Add a file and choose a target format first' : undefined}
+                className="w-full sm:w-auto sm:min-w-[144px]"
+              >
+                Convert file
+                <ArrowRight className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
+              </Button>
+            </div>
+          )}
+        </div>
+      ) : (
+        onConvert && (
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="flex flex-wrap items-center gap-2 text-xs text-text-muted">
+              {maxMb !== null && (
+                <span className="rounded-pill border border-border bg-surface px-3 py-1 font-mono">
+                  Max {maxMb} MB
+                </span>
+              )}
+              {selectedPair?.best_effort && (
+                <span className="inline-flex items-center gap-1 rounded-pill bg-status-warning-tint px-3 py-1 font-medium text-status-warning">
+                  <Info className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
+                  Best-effort
+                </span>
+              )}
+              {files.length === 0 && <span>Select a file above to enable conversion.</span>}
+            </div>
             <Button
               type="button"
               disabled={disabled || !canConvert || !optionsValidation.valid}
               onClick={onConvert}
-              title={!canConvert ? 'Add a file and choose a target format first' : undefined}
+              title={!canConvert ? 'Add a file first' : undefined}
               className="w-full sm:w-auto sm:min-w-[144px]"
             >
               Convert file
               <ArrowRight className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
             </Button>
           </div>
-        )}
-      </div>
+        )
+      )}
 
-      {(maxMb !== null || selectedPair?.best_effort || files.length === 0) && (
+      {!hideFormatSelectors && (maxMb !== null || selectedPair?.best_effort || files.length === 0) && (
         <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-text-muted">
           <div className="flex flex-wrap items-center gap-2">
             {maxMb !== null && (

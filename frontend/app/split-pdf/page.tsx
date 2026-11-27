@@ -35,7 +35,7 @@ export default function SplitPdfPage() {
         </div>
       </div>
 
-      <ConverterWorkspace defaultTarget="pdf" />
+      <ConverterWorkspace defaultSource="pdf" defaultTarget="pdf" hideFormatSelectors />
 
       <RelatedTools tools={related} />
     </div>

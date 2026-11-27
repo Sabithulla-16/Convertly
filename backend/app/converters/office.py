@@ -135,7 +135,9 @@ class OfficeConverter(BaseConverter):
             profile_dir = Path(tempfile.mkdtemp(prefix="lo_profile_"))
             out_dir = output_path.parent
             env = os.environ.copy()
-            env.setdefault("HOME", "/tmp")
+            env["HOME"] = str(profile_dir)
+            env["XDG_CONFIG_HOME"] = str(profile_dir / ".config")
+            env["XDG_CACHE_HOME"] = str(profile_dir / ".cache")
             env.setdefault("SAL_USE_VCLPLUGIN", "gen")
 
             cmd = [
@@ -188,7 +190,22 @@ class OfficeConverter(BaseConverter):
 
                 produced = out_dir / f"{input_path.stem}.{dst_ext}"
                 if not produced.exists():
-                    raise ConversionError("LibreOffice finished without producing an output file.")
+                    candidates = [
+                        p
+                        for p in out_dir.iterdir()
+                        if p.is_file()
+                        and p != input_path
+                        and p.suffix.lower().lstrip(".") == dst_ext.lower()
+                    ]
+                    if candidates:
+                        produced = candidates[0]
+                    else:
+                        err_text = stderr.decode("utf-8", errors="replace").strip()
+                        out_text = stdout.decode("utf-8", errors="replace").strip()
+                        detail = err_text or out_text or "no stdout/stderr"
+                        raise ConversionError(
+                            f"LibreOffice finished without producing an output file ({detail})."
+                        )
                 if produced != output_path:
                     produced.replace(output_path)
 

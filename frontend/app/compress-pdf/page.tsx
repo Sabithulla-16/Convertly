@@ -35,7 +35,7 @@ export default function CompressPdfPage() {
         </div>
       </div>
 
-      <ConverterWorkspace defaultTarget="pdf" />
+      <ConverterWorkspace defaultSource="pdf" defaultTarget="pdf" hideFormatSelectors />
 
       <RelatedTools tools={related} />
     </div>
