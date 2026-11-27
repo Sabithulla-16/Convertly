@@ -25,6 +25,7 @@ import {
   converterReducer,
   initialConverterState,
   type ConversionOptions,
+  type ConverterToolMode,
 } from '@/features/converter/machine';
 import { getFileExtension, validateSelectedFiles } from '@/features/converter/validation';
 import { useFormats } from '@/hooks/use-formats';
@@ -37,6 +38,7 @@ export interface UseConverterOptions {
   defaultSource?: string;
   defaultTarget?: string;
   allowMultiFile?: boolean;
+  toolMode?: ConverterToolMode;
 }
 
 /**
@@ -48,6 +50,7 @@ export function useConverter({
   defaultSource,
   defaultTarget,
   allowMultiFile = false,
+  toolMode = 'default',
 }: UseConverterOptions = {}) {
   const [state, dispatch] = useReducer(converterReducer, initialConverterState);
   const formatsQuery = useFormats();
@@ -452,11 +455,30 @@ export function useConverter({
         ...(state.options.quality !== undefined ? { quality: state.options.quality } : {}),
         ...(state.options.width !== undefined ? { width: state.options.width } : {}),
         ...(state.options.height !== undefined ? { height: state.options.height } : {}),
-        ...(state.options.pageRange ? { pages: state.options.pageRange, action: 'extract' } : {}),
-        ...(uploadedPaths.length > 1
-          ? { extra_input_paths: uploadedPaths.slice(1), action: 'merge' }
-          : {}),
       };
+
+      if (toolMode === 'rotate-pdf') {
+        jobOptions.action = 'rotate';
+        jobOptions.angle = state.options.angle ?? 90;
+        if (state.options.pageRange?.trim()) {
+          jobOptions.pages = state.options.pageRange.trim();
+        }
+      } else if (toolMode === 'compress-pdf') {
+        jobOptions.action = 'compress';
+        jobOptions.preset = state.options.preset ?? 'ebook';
+      } else if (toolMode === 'protect-pdf') {
+        jobOptions.action = state.options.pdfAction ?? 'protect';
+        jobOptions.password = state.options.password ?? '';
+      } else if (toolMode === 'split-pdf' && state.options.pageRange?.trim()) {
+        jobOptions.action = 'extract';
+        jobOptions.pages = state.options.pageRange.trim();
+      } else if (uploadedPaths.length > 1) {
+        jobOptions.action = 'merge';
+        jobOptions.extra_input_paths = uploadedPaths.slice(1);
+      } else if (state.options.pageRange?.trim()) {
+        jobOptions.action = 'extract';
+        jobOptions.pages = state.options.pageRange.trim();
+      }
 
       const job = await apiClient.createJob(
         {
@@ -488,7 +510,7 @@ export function useConverter({
     } finally {
       isSubmittingRef.current = false;
     }
-  }, [state.files, state.targetFormat, state.options, formats, allowMultiFile]);
+  }, [state.files, state.targetFormat, state.options, formats, allowMultiFile, toolMode]);
 
   // Live 1s countdown & automatic retry when rate-limited (429/503)
   useEffect(() => {

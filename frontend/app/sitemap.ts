@@ -12,6 +12,8 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     '/merge-pdf',
     '/split-pdf',
     '/compress-pdf',
+    '/rotate-pdf',
+    '/protect-pdf',
     '/images-to-pdf',
     '/how-it-works',
     '/privacy',

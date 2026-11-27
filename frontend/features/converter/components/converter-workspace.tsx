@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { AlertCircle, RotateCcw } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { formatBytes } from '@/features/converter/validation';
+import type { ConverterToolMode } from '@/features/converter/machine';
 import { mapErrorToUI } from '@/lib/api/error-mapper';
 import { ConversionProgress } from '@/features/converter/components/conversion-progress';
 import { Dropzone } from '@/features/converter/components/dropzone';
@@ -16,6 +17,7 @@ export interface ConverterWorkspaceProps {
   defaultTarget?: string;
   allowMultiFile?: boolean;
   hideFormatSelectors?: boolean;
+  toolMode?: ConverterToolMode;
 }
 
 export function ConverterWorkspace({
@@ -23,6 +25,7 @@ export function ConverterWorkspace({
   defaultTarget,
   allowMultiFile = false,
   hideFormatSelectors = false,
+  toolMode = 'default',
 }: ConverterWorkspaceProps) {
   const {
     state,
@@ -45,7 +48,7 @@ export function ConverterWorkspace({
     startConversion,
     cancel,
     reset,
-  } = useConverter({ defaultSource, defaultTarget, allowMultiFile });
+  } = useConverter({ defaultSource, defaultTarget, allowMultiFile, toolMode });
 
   const isBusy =
     state.status === 'validating' ||
@@ -131,6 +134,7 @@ export function ConverterWorkspace({
               options={state.options}
               disabled={isBusy}
               hideFormatSelectors={hideFormatSelectors}
+              toolMode={toolMode}
               canConvert={
                 state.files.length > 0 &&
                 !state.mixedGroups &&

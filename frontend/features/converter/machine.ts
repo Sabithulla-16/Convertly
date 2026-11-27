@@ -16,11 +16,24 @@ export type ConversionStateName =
   | 'expired'
   | 'cancelled';
 
+export type ConverterToolMode =
+  | 'default'
+  | 'merge-pdf'
+  | 'split-pdf'
+  | 'compress-pdf'
+  | 'rotate-pdf'
+  | 'protect-pdf'
+  | 'images-to-pdf';
+
 export interface ConversionOptions {
   quality?: number;
   width?: number;
   height?: number;
   pageRange?: string;
+  angle?: 90 | 180 | 270;
+  preset?: 'screen' | 'ebook' | 'printer';
+  pdfAction?: 'protect' | 'unlock';
+  password?: string;
 }
 
 export interface ConverterState {

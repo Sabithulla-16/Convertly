@@ -35,7 +35,12 @@ export default function ImagesToPdfPage() {
         </div>
       </div>
 
-      <ConverterWorkspace defaultTarget="pdf" allowMultiFile hideFormatSelectors />
+      <ConverterWorkspace
+        defaultTarget="pdf"
+        allowMultiFile
+        hideFormatSelectors
+        toolMode="images-to-pdf"
+      />
 
       <RelatedTools tools={related} />
     </div>

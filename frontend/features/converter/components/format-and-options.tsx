@@ -5,12 +5,13 @@ import { ArrowLeftRight, ArrowRight, ArrowUpDown, Info, Pencil } from 'lucide-re
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import { FormatSelect, type FormatOption } from '@/features/converter/components/format-select';
-import type { ConversionOptions } from '@/features/converter/machine';
+import type { ConversionOptions, ConverterToolMode } from '@/features/converter/machine';
 import { getFileExtension, getMaxSizeMbForPair } from '@/features/converter/validation';
 import { getValidTargets, validateConversionOptions } from '@/lib/formats/targets';
 import type { FormatPair } from '@/lib/validation/api-schemas';
 
-const IMAGE_TARGETS = new Set(['jpg', 'jpeg', 'png', 'webp', 'avif']);
+const IMAGE_TARGETS = new Set(['jpg', 'jpeg', 'png', 'webp', 'avif', 'heic', 'heif', 'bmp', 'tiff', 'ico', 'gif']);
+const LOSSY_IMAGE_TARGETS = new Set(['jpg', 'jpeg', 'webp', 'avif', 'heic', 'heif']);
 
 export interface FormatAndOptionsProps {
   files: File[];
@@ -23,6 +24,7 @@ export interface FormatAndOptionsProps {
   options: ConversionOptions;
   disabled?: boolean;
   hideFormatSelectors?: boolean;
+  toolMode?: ConverterToolMode;
   canConvert?: boolean;
   canSwap?: boolean;
   swapDisabledReason?: string;
@@ -46,6 +48,7 @@ export function FormatAndOptions({
   options,
   disabled = false,
   hideFormatSelectors = false,
+  toolMode = 'default',
   canConvert = false,
   canSwap = false,
   swapDisabledReason = '',
@@ -63,6 +66,10 @@ export function FormatAndOptions({
   const widthInputId = useId();
   const heightInputId = useId();
   const pageRangeInputId = useId();
+  const angleSelectId = useId();
+  const presetSelectId = useId();
+  const pdfActionSelectId = useId();
+  const passwordInputId = useId();
 
   const activeSource = sourceFormat || (files[0] ? getFileExtension(files[0].name) : '');
 
@@ -126,14 +133,29 @@ export function FormatAndOptions({
       )
     : undefined;
 
-  const showImageOptions = IMAGE_TARGETS.has(targetFormat.toLowerCase());
-  const showPdfPageOptions = activeSource === 'pdf' && targetFormat.toLowerCase() === 'pdf';
+  const showImageOptions =
+    toolMode === 'default' && IMAGE_TARGETS.has(targetFormat.toLowerCase());
+  const showQualityInput = LOSSY_IMAGE_TARGETS.has(targetFormat.toLowerCase());
+  const showRotateOptions = toolMode === 'rotate-pdf';
+  const showCompressOptions = toolMode === 'compress-pdf';
+  const showProtectOptions = toolMode === 'protect-pdf';
+  const showPdfPageOptions =
+    toolMode === 'split-pdf' ||
+    (toolMode === 'default' &&
+      activeSource === 'pdf' &&
+      targetFormat.toLowerCase() === 'pdf' &&
+      files.length <= 1);
   const maxMb = activeSource ? getMaxSizeMbForPair(activeSource, selectedPair) : null;
 
   const optionsValidation = validateConversionOptions({
     quality: options.quality,
     pageRange: options.pageRange,
   });
+  const passwordMissing =
+    showProtectOptions &&
+    (options.pdfAction ?? 'protect') === 'protect' &&
+    !(options.password && options.password.length > 0);
+  const allOptionsValid = optionsValidation.valid && !passwordMissing;
 
   if (formatsLoading) {
     return (
@@ -218,7 +240,7 @@ export function FormatAndOptions({
             <div className="sm:shrink-0">
               <Button
                 type="button"
-                disabled={disabled || !canConvert || !optionsValidation.valid}
+                disabled={disabled || !canConvert || !allOptionsValid}
                 onClick={onConvert}
                 title={!canConvert ? 'Add a file and choose a target format first' : undefined}
                 className="w-full sm:w-auto sm:min-w-[144px]"
@@ -283,30 +305,32 @@ export function FormatAndOptions({
 
       {showImageOptions && (
         <div className="grid grid-cols-1 gap-4 border-t border-border pt-4 sm:grid-cols-3">
-          <div className="space-y-1.5">
-            <label htmlFor={qualityInputId} className="block text-sm font-medium text-text">
-              Quality (1–100)
-            </label>
-            <input
-              id={qualityInputId}
-              type="number"
-              min={1}
-              max={100}
-              disabled={disabled}
-              placeholder="85"
-              value={options.quality ?? ''}
-              onChange={(e) => {
-                const val = e.target.value ? Number(e.target.value) : undefined;
-                onOptionsChange({ quality: val });
-              }}
-              className="min-h-[44px] w-full rounded-control border border-border bg-surface px-3 py-2 font-mono text-sm text-text"
-            />
-            {optionsValidation.qualityError ? (
-              <p className="text-xs text-status-error">{optionsValidation.qualityError}</p>
-            ) : (
-              <p className="text-xs text-text-muted">Higher keeps more detail; 85 is balanced.</p>
-            )}
-          </div>
+          {showQualityInput && (
+            <div className="space-y-1.5">
+              <label htmlFor={qualityInputId} className="block text-sm font-medium text-text">
+                Quality (1–100)
+              </label>
+              <input
+                id={qualityInputId}
+                type="number"
+                min={1}
+                max={100}
+                disabled={disabled}
+                placeholder="85"
+                value={options.quality ?? ''}
+                onChange={(e) => {
+                  const val = e.target.value ? Number(e.target.value) : undefined;
+                  onOptionsChange({ quality: val });
+                }}
+                className="min-h-[44px] w-full rounded-control border border-border bg-surface px-3 py-2 font-mono text-sm text-text"
+              />
+              {optionsValidation.qualityError ? (
+                <p className="text-xs text-status-error">{optionsValidation.qualityError}</p>
+              ) : (
+                <p className="text-xs text-text-muted">Higher keeps more detail; 85 is balanced.</p>
+              )}
+            </div>
+          )}
 
           <div className="space-y-1.5">
             <label htmlFor={widthInputId} className="block text-sm font-medium text-text">
@@ -346,6 +370,108 @@ export function FormatAndOptions({
               className="min-h-[44px] w-full rounded-control border border-border bg-surface px-3 py-2 font-mono text-sm text-text"
             />
             <p className="text-xs text-text-muted">Scales proportionally inside bounds.</p>
+          </div>
+        </div>
+      )}
+
+      {showRotateOptions && (
+        <div className="grid grid-cols-1 gap-4 border-t border-border pt-4 sm:grid-cols-2">
+          <div className="space-y-1.5">
+            <label htmlFor={angleSelectId} className="block text-sm font-medium text-text">
+              Rotation angle
+            </label>
+            <select
+              id={angleSelectId}
+              disabled={disabled}
+              value={options.angle ?? 90}
+              onChange={(e) => onOptionsChange({ angle: Number(e.target.value) as 90 | 180 | 270 })}
+              className="min-h-[44px] w-full rounded-control border border-border bg-surface px-3 py-2 text-sm text-text"
+            >
+              <option value={90}>90° clockwise</option>
+              <option value={180}>180° (upside down)</option>
+              <option value={270}>270° (90° counter-clockwise)</option>
+            </select>
+          </div>
+
+          <div className="space-y-1.5">
+            <label htmlFor={pageRangeInputId} className="block text-sm font-medium text-text">
+              Pages to rotate (optional)
+            </label>
+            <input
+              id={pageRangeInputId}
+              type="text"
+              disabled={disabled}
+              placeholder="e.g. 1-3, 5 (blank = all)"
+              value={options.pageRange ?? ''}
+              onChange={(e) => onOptionsChange({ pageRange: e.target.value })}
+              className="min-h-[44px] w-full rounded-control border border-border bg-surface px-3 py-2 font-mono text-sm text-text"
+            />
+            {optionsValidation.pageRangeError && (
+              <p className="text-xs text-status-error">{optionsValidation.pageRangeError}</p>
+            )}
+          </div>
+        </div>
+      )}
+
+      {showCompressOptions && (
+        <div className="border-t border-border pt-4">
+          <div className="max-w-xs space-y-1.5">
+            <label htmlFor={presetSelectId} className="block text-sm font-medium text-text">
+              Compression level
+            </label>
+            <select
+              id={presetSelectId}
+              disabled={disabled}
+              value={options.preset ?? 'ebook'}
+              onChange={(e) =>
+                onOptionsChange({ preset: e.target.value as 'screen' | 'ebook' | 'printer' })
+              }
+              className="min-h-[44px] w-full rounded-control border border-border bg-surface px-3 py-2 text-sm text-text"
+            >
+              <option value="screen">Strong (smallest file)</option>
+              <option value="ebook">Balanced (recommended)</option>
+              <option value="printer">Light (high quality)</option>
+            </select>
+          </div>
+        </div>
+      )}
+
+      {showProtectOptions && (
+        <div className="grid grid-cols-1 gap-4 border-t border-border pt-4 sm:grid-cols-2">
+          <div className="space-y-1.5">
+            <label htmlFor={pdfActionSelectId} className="block text-sm font-medium text-text">
+              Action
+            </label>
+            <select
+              id={pdfActionSelectId}
+              disabled={disabled}
+              value={options.pdfAction ?? 'protect'}
+              onChange={(e) =>
+                onOptionsChange({ pdfAction: e.target.value as 'protect' | 'unlock' })
+              }
+              className="min-h-[44px] w-full rounded-control border border-border bg-surface px-3 py-2 text-sm text-text"
+            >
+              <option value="protect">Protect PDF (add password)</option>
+              <option value="unlock">Unlock PDF (remove password)</option>
+            </select>
+          </div>
+
+          <div className="space-y-1.5">
+            <label htmlFor={passwordInputId} className="block text-sm font-medium text-text">
+              Password
+            </label>
+            <input
+              id={passwordInputId}
+              type="password"
+              disabled={disabled}
+              placeholder="Enter PDF password"
+              value={options.password ?? ''}
+              onChange={(e) => onOptionsChange({ password: e.target.value })}
+              className="min-h-[44px] w-full rounded-control border border-border bg-surface px-3 py-2 text-sm text-text"
+            />
+            {passwordMissing && (
+              <p className="text-xs text-status-error">Enter a password to protect this PDF.</p>
+            )}
           </div>
         </div>
       )}
