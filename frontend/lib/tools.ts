@@ -123,6 +123,8 @@ export const TOOLS_CATALOG: ToolMetadata[] = [
     href: '/convert/xlsx-to-csv',
     source: 'xlsx',
     target: 'csv',
+    allowedSources: ['xlsx', 'xls', 'ods', 'csv'],
+    allowedTargets: ['csv', 'xlsx', 'ods'],
     maxSizeMb: 15,
   },
   {
@@ -135,7 +137,7 @@ export const TOOLS_CATALOG: ToolMetadata[] = [
     source: 'json',
     target: 'yaml',
     allowedSources: ['json', 'xml', 'yaml', 'yml'],
-    allowedTargets: ['json', 'xml', 'yaml', 'yml'],
+    allowedTargets: ['json', 'xml', 'yaml'],
     maxSizeMb: 50,
   },
   {
@@ -284,6 +286,8 @@ export const TOOLS_CATALOG: ToolMetadata[] = [
     href: '/convert/jpg-to-webp',
     source: 'jpg',
     target: 'webp',
+    allowedSources: ['jpg', 'jpeg', 'png', 'webp', 'avif', 'heic', 'heif'],
+    allowedTargets: ['jpg', 'png', 'webp', 'avif'],
     maxSizeMb: 50,
   },
   {

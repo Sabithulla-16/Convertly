@@ -113,25 +113,27 @@ export function FormatAndOptions({
     const validForSource = activeSource ? getValidTargets(activeSource, formats) : [];
     const validMap = new Map(validForSource.map((p) => [p.target.toLowerCase(), p]));
 
-    return allTargets.map((tgt) => {
-      if (!activeSource) {
-        const anyPair = formats.find((f) => f.target.toLowerCase() === tgt);
+    return allTargets
+      .filter((tgt) => !(hideSourceSelector && activeSource && tgt === activeSource.toLowerCase()))
+      .map((tgt) => {
+        if (!activeSource) {
+          const anyPair = formats.find((f) => f.target.toLowerCase() === tgt);
+          return {
+            value: tgt,
+            bestEffort: anyPair?.best_effort,
+            maxSizeMb: anyPair?.max_size_mb,
+          };
+        }
+        const pair = validMap.get(tgt);
         return {
           value: tgt,
-          bestEffort: anyPair?.best_effort,
-          maxSizeMb: anyPair?.max_size_mb,
+          disabled: !pair,
+          disabledReason: !pair ? `Not supported for ${activeSource.toUpperCase()}` : undefined,
+          bestEffort: pair?.best_effort,
+          maxSizeMb: pair?.max_size_mb,
         };
-      }
-      const pair = validMap.get(tgt);
-      return {
-        value: tgt,
-        disabled: !pair,
-        disabledReason: !pair ? `Not supported for ${activeSource.toUpperCase()}` : undefined,
-        bestEffort: pair?.best_effort,
-        maxSizeMb: pair?.max_size_mb,
-      };
-    });
-  }, [allTargets, activeSource, formats]);
+      });
+  }, [allTargets, activeSource, formats, hideSourceSelector]);
 
   const selectedPair = activeSource
     ? getValidTargets(activeSource, formats).find(
