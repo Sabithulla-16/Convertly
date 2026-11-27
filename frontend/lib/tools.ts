@@ -29,6 +29,8 @@ export interface ToolMetadata {
   href: string;
   source?: string;
   target?: string;
+  allowedSources?: string[];
+  allowedTargets?: string[];
   maxSizeMb?: number;
   bestEffort?: boolean;
 }
@@ -97,6 +99,8 @@ export const TOOLS_CATALOG: ToolMetadata[] = [
     href: '/convert/docx-to-odt',
     source: 'docx',
     target: 'odt',
+    allowedSources: ['docx'],
+    allowedTargets: ['odt', 'rtf', 'txt', 'html'],
     maxSizeMb: 15,
   },
   {
@@ -130,6 +134,8 @@ export const TOOLS_CATALOG: ToolMetadata[] = [
     href: '/convert/json-to-yaml',
     source: 'json',
     target: 'yaml',
+    allowedSources: ['json', 'xml', 'yaml', 'yml'],
+    allowedTargets: ['json', 'xml', 'yaml', 'yml'],
     maxSizeMb: 50,
   },
   {
@@ -197,6 +203,8 @@ export const TOOLS_CATALOG: ToolMetadata[] = [
     href: '/convert/pdf-to-jpg',
     source: 'pdf',
     target: 'jpg',
+    allowedSources: ['pdf'],
+    allowedTargets: ['jpg', 'png', 'webp'],
     maxSizeMb: 50,
   },
   {
@@ -241,6 +249,8 @@ export const TOOLS_CATALOG: ToolMetadata[] = [
     href: '/convert/png-to-jpg',
     source: 'png',
     target: 'jpg',
+    allowedSources: ['jpg', 'jpeg', 'png', 'webp', 'gif', 'bmp', 'tiff', 'ico', 'avif'],
+    allowedTargets: ['jpg', 'png', 'webp', 'gif', 'bmp', 'tiff', 'ico', 'avif'],
     maxSizeMb: 50,
   },
   {
@@ -285,6 +295,8 @@ export const TOOLS_CATALOG: ToolMetadata[] = [
     href: '/convert/md-to-html',
     source: 'md',
     target: 'html',
+    allowedSources: ['md', 'html', 'epub', 'tex'],
+    allowedTargets: ['md', 'html', 'epub', 'docx', 'odt', 'rtf', 'txt'],
     maxSizeMb: 50,
   },
 ];

@@ -24,6 +24,8 @@ export interface FormatAndOptionsProps {
   options: ConversionOptions;
   disabled?: boolean;
   hideFormatSelectors?: boolean;
+  hideSourceSelector?: boolean;
+  allowedTargets?: string[];
   toolMode?: ConverterToolMode;
   canConvert?: boolean;
   canSwap?: boolean;
@@ -48,6 +50,8 @@ export function FormatAndOptions({
   options,
   disabled = false,
   hideFormatSelectors = false,
+  hideSourceSelector = false,
+  allowedTargets,
   toolMode = 'default',
   canConvert = false,
   canSwap = false,
@@ -78,10 +82,12 @@ export function FormatAndOptions({
     [formats],
   );
 
-  const allTargets = useMemo(
-    () => Array.from(new Set(formats.map((f) => f.target.toLowerCase()))).sort(),
-    [formats],
-  );
+  const allTargets = useMemo(() => {
+    const base = Array.from(new Set(formats.map((f) => f.target.toLowerCase()))).sort();
+    if (!allowedTargets || allowedTargets.length === 0) return base;
+    const allowedSet = new Set(allowedTargets.map((t) => t.toLowerCase()));
+    return base.filter((t) => allowedSet.has(t));
+  }, [formats, allowedTargets]);
 
   const sourceOptions: FormatOption[] = useMemo(() => {
     const filterByTarget = Boolean(targetFormat && !activeSource);
@@ -173,50 +179,54 @@ export function FormatAndOptions({
     <div className="space-y-4 rounded-card border border-border bg-bg p-4 sm:p-5">
       {!hideFormatSelectors ? (
         <div className="flex flex-col gap-3 sm:flex-row sm:items-end">
-          <div className="min-w-0 flex-1 space-y-1.5">
-            <div className="flex items-center justify-between gap-2">
-              <label htmlFor={sourceSelectId} className="block text-sm font-medium text-text">
-                From
-              </label>
-              {isSourceLocked && onUnlockSource && (
-                <button
-                  type="button"
-                  onClick={onUnlockSource}
-                  className="inline-flex items-center gap-1 rounded-control px-1.5 py-0.5 text-xs font-medium text-primary-text hover:underline"
-                >
-                  <Pencil className="h-3 w-3" strokeWidth={1.75} aria-hidden="true" />
-                  Edit
-                </button>
-              )}
-            </div>
-            <FormatSelect
-              id={sourceSelectId}
-              label="From"
-              placeholder="Any format"
-              value={activeSource}
-              options={sourceOptions}
-              disabled={disabled || isSourceLocked}
-              loading={formatsLoading}
-              error={formatsError}
-              onRetry={onRetryFormats}
-              onChange={onSourceChange}
-            />
-          </div>
+          {!hideSourceSelector && (
+            <>
+              <div className="min-w-0 flex-1 space-y-1.5">
+                <div className="flex items-center justify-between gap-2">
+                  <label htmlFor={sourceSelectId} className="block text-sm font-medium text-text">
+                    From
+                  </label>
+                  {isSourceLocked && onUnlockSource && (
+                    <button
+                      type="button"
+                      onClick={onUnlockSource}
+                      className="inline-flex items-center gap-1 rounded-control px-1.5 py-0.5 text-xs font-medium text-primary-text hover:underline"
+                    >
+                      <Pencil className="h-3 w-3" strokeWidth={1.75} aria-hidden="true" />
+                      Edit
+                    </button>
+                  )}
+                </div>
+                <FormatSelect
+                  id={sourceSelectId}
+                  label="From"
+                  placeholder="Any format"
+                  value={activeSource}
+                  options={sourceOptions}
+                  disabled={disabled || isSourceLocked}
+                  loading={formatsLoading}
+                  error={formatsError}
+                  onRetry={onRetryFormats}
+                  onChange={onSourceChange}
+                />
+              </div>
 
-          <div className="flex justify-center sm:pb-0">
-            <Button
-              type="button"
-              variant="outline"
-              size="icon"
-              disabled={disabled || !canSwap}
-              onClick={onSwapFormats}
-              title={swapDisabledReason || 'Swap source and target formats'}
-              aria-label={swapDisabledReason || 'Swap source and target formats'}
-            >
-              <ArrowLeftRight className="hidden h-4 w-4 sm:block" strokeWidth={1.75} aria-hidden="true" />
-              <ArrowUpDown className="h-4 w-4 sm:hidden" strokeWidth={1.75} aria-hidden="true" />
-            </Button>
-          </div>
+              <div className="flex justify-center sm:pb-0">
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="icon"
+                  disabled={disabled || !canSwap}
+                  onClick={onSwapFormats}
+                  title={swapDisabledReason || 'Swap source and target formats'}
+                  aria-label={swapDisabledReason || 'Swap source and target formats'}
+                >
+                  <ArrowLeftRight className="hidden h-4 w-4 sm:block" strokeWidth={1.75} aria-hidden="true" />
+                  <ArrowUpDown className="h-4 w-4 sm:hidden" strokeWidth={1.75} aria-hidden="true" />
+                </Button>
+              </div>
+            </>
+          )}
 
           <div className="min-w-0 flex-1 space-y-1.5">
             <label htmlFor={targetSelectId} className="block text-sm font-medium text-text">

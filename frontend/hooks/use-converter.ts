@@ -39,6 +39,8 @@ export interface UseConverterOptions {
   defaultTarget?: string;
   allowMultiFile?: boolean;
   toolMode?: ConverterToolMode;
+  allowedSources?: string[];
+  allowedTargets?: string[];
 }
 
 /**
@@ -51,6 +53,8 @@ export function useConverter({
   defaultTarget,
   allowMultiFile = false,
   toolMode = 'default',
+  allowedSources,
+  allowedTargets,
 }: UseConverterOptions = {}) {
   const [state, dispatch] = useReducer(converterReducer, initialConverterState);
   const formatsQuery = useFormats();
@@ -211,7 +215,9 @@ export function useConverter({
       }
 
       const sourceExt = groups[0]?.format ?? '';
-      const validTargets = getValidTargets(sourceExt, formats);
+      const validTargets = getValidTargets(sourceExt, formats).filter(
+        (t) => !allowedTargets || allowedTargets.includes(t.target.toLowerCase()),
+      );
       const savedTarget = getSavedTargetForSource(sourceExt);
       const chosenTarget =
         state.targetFormat &&
@@ -228,7 +234,15 @@ export function useConverter({
       let validationMessage: string | null = null;
       let closestFormats: string[] = [];
 
-      if (!sourceExt || !isSourceSupported(sourceExt, formats)) {
+      if (
+        allowedSources &&
+        allowedSources.length > 0 &&
+        (!sourceExt || !allowedSources.includes(sourceExt.toLowerCase()))
+      ) {
+        validationMessage = `This tool supports ${allowedSources
+          .map((s) => s.toUpperCase())
+          .join(', ')} files.`;
+      } else if (!sourceExt || !isSourceSupported(sourceExt, formats)) {
         validationMessage = sourceExt
           ? `${sourceExt.toUpperCase()} is not a supported source format.`
           : `"${detected[0]?.file.name ?? 'File'}" has no file extension and could not be identified.`;
@@ -254,7 +268,7 @@ export function useConverter({
         closestFormats,
       });
     },
-    [formats, defaultTarget],
+    [formats, defaultTarget, allowedSources, allowedTargets, state.targetFormat],
   );
 
   const selectFiles = useCallback(
@@ -309,7 +323,7 @@ export function useConverter({
         defaultTarget: chosenTarget,
       });
     },
-    [formats, defaultTarget],
+    [formats, defaultTarget, allowedSources, allowedTargets, state.targetFormat],
   );
 
   const reorderFiles = useCallback((fromIndex: number, toIndex: number) => {

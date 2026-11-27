@@ -97,6 +97,14 @@ export default async function ConvertPairPage({ params }: ConvertPairPageProps) 
     ],
   };
 
+  const isMultiTargetTool = Boolean(
+    catalogMatch?.allowedTargets && catalogMatch.allowedTargets.length > 1,
+  );
+  const singleFixedSource =
+    isMultiTargetTool && catalogMatch?.allowedSources?.length === 1
+      ? catalogMatch.allowedSources[0]
+      : undefined;
+
   return (
     <div className="mx-auto max-w-6xl space-y-10 px-4 py-10 sm:px-6 sm:py-12">
       <script
@@ -127,11 +135,21 @@ export default async function ConvertPairPage({ params }: ConvertPairPageProps) 
         </div>
       </div>
 
-      <ConverterWorkspace
-        defaultSource={parsed.source}
-        defaultTarget={parsed.target}
-        hideFormatSelectors
-      />
+      {isMultiTargetTool ? (
+        <ConverterWorkspace
+          defaultSource={singleFixedSource}
+          defaultTarget={parsed.target}
+          hideSourceSelector
+          allowedSources={catalogMatch?.allowedSources}
+          allowedTargets={catalogMatch?.allowedTargets}
+        />
+      ) : (
+        <ConverterWorkspace
+          defaultSource={parsed.source}
+          defaultTarget={parsed.target}
+          hideFormatSelectors
+        />
+      )}
 
       <section aria-labelledby="howto-heading" className="grid grid-cols-1 gap-8 md:grid-cols-2">
         <div className="space-y-3">

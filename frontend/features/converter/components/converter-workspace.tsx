@@ -17,6 +17,9 @@ export interface ConverterWorkspaceProps {
   defaultTarget?: string;
   allowMultiFile?: boolean;
   hideFormatSelectors?: boolean;
+  hideSourceSelector?: boolean;
+  allowedSources?: string[];
+  allowedTargets?: string[];
   toolMode?: ConverterToolMode;
 }
 
@@ -25,6 +28,9 @@ export function ConverterWorkspace({
   defaultTarget,
   allowMultiFile = false,
   hideFormatSelectors = false,
+  hideSourceSelector = false,
+  allowedSources,
+  allowedTargets,
   toolMode = 'default',
 }: ConverterWorkspaceProps) {
   const {
@@ -48,7 +54,14 @@ export function ConverterWorkspace({
     startConversion,
     cancel,
     reset,
-  } = useConverter({ defaultSource, defaultTarget, allowMultiFile, toolMode });
+  } = useConverter({
+    defaultSource,
+    defaultTarget,
+    allowMultiFile,
+    toolMode,
+    allowedSources,
+    allowedTargets,
+  });
 
   const isBusy =
     state.status === 'validating' ||
@@ -134,6 +147,8 @@ export function ConverterWorkspace({
               options={state.options}
               disabled={isBusy}
               hideFormatSelectors={hideFormatSelectors}
+              hideSourceSelector={hideSourceSelector}
+              allowedTargets={allowedTargets}
               toolMode={toolMode}
               canConvert={
                 state.files.length > 0 &&
