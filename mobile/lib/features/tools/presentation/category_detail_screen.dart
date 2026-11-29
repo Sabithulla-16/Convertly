@@ -3,10 +3,13 @@ import 'dart:async';
 import 'package:convertly_mobile/core/constants/app_radius.dart';
 import 'package:convertly_mobile/core/constants/app_spacing.dart';
 import 'package:convertly_mobile/core/providers/app_providers.dart';
+import 'package:convertly_mobile/core/providers/tool_availability_provider.dart';
 import 'package:convertly_mobile/core/services/formats_state_provider.dart';
 import 'package:convertly_mobile/core/theme/app_colors.dart';
 import 'package:convertly_mobile/core/theme/app_typography.dart';
 import 'package:convertly_mobile/core/utils/haptics_helper.dart';
+import 'package:convertly_mobile/core/widgets/tool_availability_widgets.dart';
+import 'package:convertly_mobile/domain/models/tool_availability.dart';
 import 'package:convertly_mobile/features/home/presentation/widgets/skeleton_box.dart';
 import 'package:convertly_mobile/features/tools/domain/tool_category.dart';
 import 'package:convertly_mobile/features/tools/domain/tool_item_metadata.dart';
@@ -419,7 +422,7 @@ class _CategoryDetailScreenState extends ConsumerState<CategoryDetailScreen> {
   }
 }
 
-class _PopularShortcutCard extends StatelessWidget {
+class _PopularShortcutCard extends ConsumerWidget {
   const _PopularShortcutCard({
     required this.item,
     required this.onTap,
@@ -429,37 +432,45 @@ class _PopularShortcutCard extends StatelessWidget {
   final VoidCallback onTap;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final colors = context.appColors;
-    return Card(
-      clipBehavior: Clip.antiAlias,
-      child: InkWell(
-        onTap: onTap,
-        child: Padding(
-          padding: const EdgeInsets.all(AppSpacing.md),
-          child: Row(
-            children: [
-              Expanded(
-                child: Text(
-                  '${item.source.toUpperCase()} → ${item.target.toUpperCase()}',
-                  style: AppTypography.mono(
-                    color: colors.primaryText,
-                    fontWeight: FontWeight.w700,
-                  ),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
+    final availability = ref.watch(
+      toolAvailabilityProvider(
+        ToolAvailabilityQuery(
+          sourceFormat: item.source,
+          targetFormat: item.target,
+        ),
+      ),
+    );
+    return ToolAvailabilityCard(
+      toolName: item.name,
+      availability: availability,
+      compact: true,
+      onTap: onTap,
+      child: Padding(
+        padding: const EdgeInsets.all(AppSpacing.md),
+        child: Row(
+          children: [
+            Expanded(
+              child: Text(
+                '${item.source.toUpperCase()} → ${item.target.toUpperCase()}',
+                style: AppTypography.mono(
+                  color: colors.primaryText,
+                  fontWeight: FontWeight.w700,
                 ),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
               ),
-              Icon(Symbols.arrow_forward, size: 16, color: colors.primary),
-            ],
-          ),
+            ),
+            Icon(Symbols.arrow_forward, size: 16, color: colors.primary),
+          ],
         ),
       ),
     );
   }
 }
 
-class _ToolRowCard extends StatelessWidget {
+class _ToolRowCard extends ConsumerWidget {
   const _ToolRowCard({
     required this.item,
     required this.onTap,
@@ -469,17 +480,26 @@ class _ToolRowCard extends StatelessWidget {
   final VoidCallback onTap;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    final availability = ref.watch(
+      toolAvailabilityProvider(
+        ToolAvailabilityQuery(
+          sourceFormat: item.source,
+          targetFormat: item.target,
+        ),
+      ),
+    );
     return _CategoryActionRowCard(
       icon: item.icon,
       title: item.name,
       description: item.description,
+      availability: availability,
       onTap: onTap,
     );
   }
 }
 
-class _OperationRowCard extends StatelessWidget {
+class _OperationRowCard extends ConsumerWidget {
   const _OperationRowCard({
     required this.operation,
     required this.onTap,
@@ -489,11 +509,21 @@ class _OperationRowCard extends StatelessWidget {
   final VoidCallback onTap;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    final availability = ref.watch(
+      toolAvailabilityProvider(
+        ToolAvailabilityQuery(
+          sourceFormat: operation.sourceFormat,
+          targetFormat: operation.targetFormat,
+          action: operation.action,
+        ),
+      ),
+    );
     return _CategoryActionRowCard(
       icon: operation.icon,
       title: operation.name,
       description: operation.description,
+      availability: availability,
       onTap: onTap,
     );
   }
@@ -504,12 +534,14 @@ class _CategoryActionRowCard extends StatelessWidget {
     required this.icon,
     required this.title,
     required this.description,
+    required this.availability,
     required this.onTap,
   });
 
   final IconData icon;
   final String title;
   final String description;
+  final ToolAvailability availability;
   final VoidCallback onTap;
 
   @override
@@ -517,38 +549,37 @@ class _CategoryActionRowCard extends StatelessWidget {
     final colors = context.appColors;
     final textTheme = Theme.of(context).textTheme;
 
-    return Card(
-      clipBehavior: Clip.antiAlias,
-      child: InkWell(
-        onTap: onTap,
-        child: Padding(
-          padding: const EdgeInsets.all(AppSpacing.md),
-          child: Row(
-            children: [
-              Container(
-                width: 44,
-                height: 44,
-                decoration: BoxDecoration(
-                  color: colors.selectedBackground,
-                  borderRadius: AppRadius.mdAll,
-                ),
-                child: Icon(icon, color: colors.primary, size: 22),
+    return ToolAvailabilityCard(
+      toolName: title,
+      availability: availability,
+      onTap: onTap,
+      child: Padding(
+        padding: const EdgeInsets.all(AppSpacing.md),
+        child: Row(
+          children: [
+            Container(
+              width: 44,
+              height: 44,
+              decoration: BoxDecoration(
+                color: colors.selectedBackground,
+                borderRadius: AppRadius.mdAll,
               ),
-              const SizedBox(width: AppSpacing.md),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(title, style: textTheme.titleMedium),
-                    const SizedBox(height: AppSpacing.xs),
-                    Text(description, style: textTheme.bodySmall),
-                  ],
-                ),
+              child: Icon(icon, color: colors.primary, size: 22),
+            ),
+            const SizedBox(width: AppSpacing.md),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(title, style: textTheme.titleMedium),
+                  const SizedBox(height: AppSpacing.xs),
+                  Text(description, style: textTheme.bodySmall),
+                ],
               ),
-              const SizedBox(width: AppSpacing.sm),
-              Icon(Symbols.arrow_forward, size: 20, color: colors.primary),
-            ],
-          ),
+            ),
+            const SizedBox(width: AppSpacing.sm),
+            Icon(Symbols.arrow_forward, size: 20, color: colors.primary),
+          ],
         ),
       ),
     );

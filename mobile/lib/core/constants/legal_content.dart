@@ -26,18 +26,19 @@ abstract final class LegalContent {
       heading: 'How it works',
       paragraphs: [
         '1. You choose a file on your device.',
-        '2. The file is uploaded securely to our conversion service.',
-        '3. The service converts it and prepares a download link.',
-        '4. You download the result. Your original file is never changed.',
+        '2. Most conversions (images, PDF tools, data formats, spreadsheets, and text) run directly on your device without uploading anything.',
+        '3. Server-only conversions (such as Office and Pandoc document formats) upload your file securely to our conversion service and prepare a download link.',
+        '4. You save, open, or share the result. Your original file is never changed.',
       ],
     ),
     LegalSection(
       heading: 'Good to know',
       paragraphs: [
-        '• Files and results are deleted automatically about 24 hours after upload.',
+        '• On-device conversions work offline and never leave your phone.',
+        '• For server-only conversions, uploaded files and results are deleted automatically about 24 hours after upload.',
         '• No account or sign-in is needed.',
         '• Some conversions, such as PDF to Word or PowerPoint to Word, are approximate. Complex layouts may look different.',
-        '• The service runs on shared infrastructure, so it may take up to a minute to wake up after a period of inactivity.',
+        '• Server-only conversions run on shared infrastructure, so the server may take up to a minute to wake up after a period of inactivity.',
       ],
     ),
     LegalSection(
@@ -68,11 +69,12 @@ abstract final class LegalContent {
     LegalSection(
       heading: '2. What we handle',
       paragraphs: [
-        'Your files. When you convert a file, the file is uploaded to our storage so it can be converted. This includes the contents of the file and its name, size and format. The converted result is also stored so you can download it.',
-        'Job information. For each conversion we keep a short record with the file name, source and target format, size, status and timestamps.',
-        'Passwords. If you use Protect PDF or Unlock PDF, the password you enter is sent to our server only to perform that operation. It is kept in memory for the duration of the job and is not saved to storage, databases or logs.',
-        'Technical data for abuse prevention. To limit abuse, we apply rate limits using a one-way hashed form of your IP address. We do not store your raw IP address in our job records. Our hosting provider may keep standard server logs, which can include IP addresses, for security and operations.',
-        "Data kept on your device. The app stores your preferences (theme, haptic feedback), a cached list of supported formats, and the identifier of a conversion in progress so it can resume after the app closes. Converted files you download are saved on your device where you choose or in the app's download location.",
+        'On-device conversions. Conversions that run on your device (images, PDF tools, structured data, spreadsheets, Markdown, and plain text) are processed locally on your phone and are never uploaded to our servers.',
+        'Server-only conversions. When you run a server-only conversion (such as Office or Pandoc document formats), the file is uploaded to our storage so it can be converted. This includes the contents of the file and its name, size and format. The converted result is also stored temporarily so you can download it.',
+        'Job information. For server-only conversions we keep a short record with the file name, source and target format, size, status and timestamps.',
+        'Passwords. Protect PDF and Unlock PDF run on your device. The password you enter stays in memory only for the duration of the operation and is never logged, stored, or sent to any server.',
+        'Technical data for abuse prevention. To limit abuse on server-only endpoints, we apply rate limits using a one-way hashed form of your IP address. We do not store your raw IP address in our job records. Our hosting provider may keep standard server logs, which can include IP addresses, for security and operations.',
+        "Data kept on your device. The app stores your preferences (theme, haptic feedback), a cached list of supported formats, and the identifier of a server conversion in progress so it can resume after the app closes. Converted files are saved on your device where you choose or in the app's download location.",
       ],
     ),
     LegalSection(
@@ -181,7 +183,7 @@ abstract final class LegalContent {
     LegalSection(
       heading: '5. Temporary storage, no backup',
       paragraphs: [
-        'Uploaded files and results are deleted automatically about 24 hours after upload. Convertly is a conversion tool, not a storage service. Keep your own copies of important files and download results promptly. We cannot restore deleted files.',
+        'On-device conversions stay on your device and are never uploaded. For server-only conversions, uploaded files and results are deleted automatically about 24 hours after upload. Convertly is a conversion tool, not a storage service. Keep your own copies of important files and download server results promptly. We cannot restore deleted files.',
       ],
     ),
     LegalSection(

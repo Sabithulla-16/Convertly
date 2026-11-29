@@ -121,14 +121,15 @@ class _ProcessingScreenState extends ConsumerState<ProcessingScreen> {
 
   String _statusHeadline(ConversionState state) {
     return switch (state) {
-      ConversionWakingServer() => 'Connecting to server...',
+      ConversionWakingServer() => 'Connecting to the server...',
       ConversionUploading(:final currentFileIndex, :final totalFiles) =>
         totalFiles > 1
             ? 'Uploading file $currentFileIndex of $totalFiles...'
             : 'Uploading file...',
       ConversionCreatingJob() => 'Preparing conversion...',
       ConversionQueued() => 'Waiting in queue',
-      ConversionProcessing() => 'Converting your file',
+      ConversionProcessing(:final isLocal) =>
+        isLocal ? 'Processing on your device' : 'Converting your file',
       ConversionDone() => 'Conversion complete!',
       ConversionFailed() => 'Conversion failed',
       ConversionExpired() => 'Conversion expired',
@@ -407,6 +408,12 @@ class _ConversionStageHero extends StatelessWidget {
       ConversionProcessing(:final retryAfterSeconds) => retryAfterSeconds,
       _ => null,
     };
+    final currentState = state;
+    final localState =
+        currentState is ConversionProcessing && currentState.isLocal
+        ? currentState
+        : null;
+    final localProgress = localState?.progressFraction;
 
     return Card(
       child: Padding(
@@ -445,7 +452,7 @@ class _ConversionStageHero extends StatelessWidget {
             ClipRRect(
               borderRadius: AppRadius.fullAll,
               child: LinearProgressIndicator(
-                value: uploadProgress,
+                value: uploadProgress ?? localProgress,
                 minHeight: 8,
                 backgroundColor: colors.border,
                 color: colors.primary,
@@ -461,6 +468,18 @@ class _ConversionStageHero extends StatelessWidget {
               const SizedBox(height: AppSpacing.xs),
               Text(
                 '${(uploadProgress * 100).round()}% uploaded',
+                style: AppTypography.mono(
+                  color: colors.primary,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            ] else if (localState != null &&
+                (localProgress != null || localState.totalItems > 1)) ...[
+              const SizedBox(height: AppSpacing.xs),
+              Text(
+                localState.totalItems > 1
+                    ? 'Item ${localState.currentItem} of ${localState.totalItems}'
+                    : '${((localProgress ?? 0) * 100).round()}%',
                 style: AppTypography.mono(
                   color: colors.primary,
                   fontWeight: FontWeight.w600,
@@ -630,26 +649,39 @@ class _ThreeStepTracker extends StatelessWidget {
         state is ConversionProcessing;
 
     final step3Done = state is ConversionDone;
+    final currentState = state;
+    final isLocal =
+        currentState is ConversionProcessing && currentState.isLocal;
 
     return Card(
       child: Padding(
         padding: const EdgeInsets.all(AppSpacing.lg),
         child: Column(
           children: [
+            if (!isLocal)
+              _StepRow(
+                label: 'Uploading file',
+                isDone: step1Done,
+                isActive: step1Active,
+                showConnector: true,
+              )
+            else
+              _StepRow(
+                label: 'Validating file',
+                isDone: step1Done,
+                isActive: state is ConversionValidating,
+                showConnector: true,
+              ),
             _StepRow(
-              label: 'Uploading file',
-              isDone: step1Done,
-              isActive: step1Active,
-              showConnector: true,
-            ),
-            _StepRow(
-              label: 'Processing conversion',
+              label: isLocal
+                  ? 'Processing on your device'
+                  : 'Processing conversion',
               isDone: step2Done,
               isActive: step2Active,
               showConnector: true,
             ),
             _StepRow(
-              label: 'Preparing download',
+              label: isLocal ? 'Saving result' : 'Preparing download',
               isDone: step3Done,
               isActive: false,
               showConnector: false,

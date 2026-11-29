@@ -21,19 +21,16 @@ Scope of v1.0.0: Supabase-based flow (upload, job, poll, download). The direct "
 - [ ] Orientation and tablet behavior decided and tested
 - [ ] Light, Dark and System themes work and persist; no hex values in widgets; fonts bundled (Inter, JetBrains Mono for file names and sizes only)
 
-## 2. Splash screen and server wake-up checker (Render free tier)
+## 2. Splash screen and background ServerMonitor (Render free tier)
 
-- [ ] Native splash, then in-app Splash that calls `GET /health` on every cold launch
-- [ ] `/health` is instant and makes no database or Supabase calls (set as Render's health check path)
-- [ ] States work: checking, waking (after about 3 s), ready, unreachable (after about 90 s), offline
-- [ ] "Waking up the server" message with elapsed time; no fake percentage
-- [ ] Retries use exponential backoff with jitter and a 10 s per-request timeout
-- [ ] On ready: `/formats` is prefetched and cached; app opens Home
-- [ ] Fast server response skips the waiting UI (no text flash)
-- [ ] Retry button works; "Continue offline" appears only when a cached `/formats` exists, and conversion stays disabled in that mode
-- [ ] Checks pause in the background and resume on foreground; offline mode auto-resumes when the network returns
-- [ ] Screen reader announces status changes
-- [ ] Processing screen reuses the same wake-up logic if the server sleeps mid-session
+- [x] Native splash, then short in-app Splash (~2.2 s) that initializes local state only (never waits for network or shows server status)
+- [x] `ServerMonitor` (`ServerStatusNotifier`) runs in the background, calling `GET /health` with exponential backoff + jitter and 10 s per-request timeout (~90 s cold-start budget)
+- [x] `/health` is instant and makes no database or Supabase calls (set as Render's health check path)
+- [x] States work: `offline`, `checking`, `waking`, `ready`, `unreachable` — feeding `ToolAvailability` only
+- [x] On `ready`: `/formats` is refreshed and cached; server-only tools unlock live without restart or pull-to-refresh
+- [x] Foreground low-frequency re-check runs while `ready`; pauses in background, resumes on foreground, and re-runs on connectivity change
+- [x] Screen reader announces `"Server tools are available"` once when transitioning from offline/unreachable to ready
+- [x] Processing screen reuses the wake-up wait for server-only jobs if the server sleeps mid-session
 - [ ] Tested after a real 20-minute idle on Render (true cold start)
 
 ## 3. All tools exist and are wired to the backend
@@ -71,13 +68,14 @@ For every row: it appears in the app only if `/formats` (or the operations list)
 
 ### 3.3 Rules
 
-- [ ] Nothing unsupported is ever shown (no "Coming soon", no dead chips, no examples that the backend rejects)
-- [ ] `docs/capability-matrix.md` is current and every item in `/formats` is marked "Working"
-- [ ] A list of unsupported conversions was given to the app and they are hidden
-- [ ] LibreOffice and Pandoc pairs were tested inside the Docker image on Render, not only locally
-- [ ] Popular Conversions, Quick Tools, example chips and category lists are all generated from backend data plus the local metadata map
-- [ ] Tapping any tool opens Setup (or the multi-file screen) with the source and target preselected
-- [ ] Best-effort chip and warnings appear only when the backend sends them
+- [x] Nothing unsupported is ever shown (no "Coming soon", no dead chips, no examples that neither engine supports)
+- [x] `docs/local-capability-matrix.md` is current with Class A (local), Class B (server-only), and Class C (local with caveat) classifications
+- [x] Class A tools always route to `LocalEngine` even when online (never uploaded)
+- [x] Class B tools stay visible but locked (blurred + `"Needs internet"`) while offline, and unlock live when the server is ready
+- [x] First-launch offline startup uses `BundledFormatsSnapshot` and refreshes when `/formats` loads
+- [x] Popular Conversions, Quick Tools, example chips and category lists are generated from cached/live `/formats` plus `LocalCapabilitiesCatalog`
+- [x] Tapping any available tool opens Setup (or the multi-file screen) with the source and target preselected; tapping a locked tool opens the `"Needs internet"` explanation sheet
+- [x] Best-effort chip and warnings appear when the backend or local engine emits them
 
 ## 4. Screens
 
@@ -118,6 +116,10 @@ For every row: it appears in the app only if `/formats` (or the operations list)
 | Job or link expired | "Files are deleted 24 hours after upload." | Convert again |
 | Download failed | "The download didn't finish." | Retry |
 | Storage or permission denied | Explanation of why access is needed | Open settings |
+| Local out of memory | "This file is too large for your device's memory." | Close other apps or try a smaller file |
+| Local unreadable file | "We couldn't read this file." | Check that the file isn't damaged and try again |
+| Unsupported PDF feature | "This PDF uses a feature that isn't supported offline." | Try another PDF file |
+| PDF password missing/wrong | "The PDF password is missing or incorrect." | Enter the correct password and try again |
 | Unknown error | "Something went wrong." plus a short reference code | Retry, Copy reference code |
 
 ### 5.2 Developer errors must never reach the user

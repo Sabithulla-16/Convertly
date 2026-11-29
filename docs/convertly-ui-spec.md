@@ -57,64 +57,28 @@ The layout and components remain identical across both themes. Only the colors c
 
 The application consists of **8 UI screens**: a Splash screen shown at every launch, followed by the 7 main screens.
 
-## Screen 00 – Splash (Server Wake-up Check)
+## Screen 00 – Splash (Local Initialization)
 
-**Purpose:** Check whether the backend is awake before the user starts a conversion.
+**Purpose:** Display the Convertly brand briefly (~2 to 3 seconds) while local app state initializes.
 
-The backend runs on a free hosting tier that goes to sleep after about 15 minutes of inactivity. The first request after sleep can take 30 to 60 seconds. The Splash screen absorbs this delay so the user never reaches Home and then hits a failed upload.
-
-This screen appears on every cold launch of the app. A short native splash (logo on the background color) shows first while Flutter starts. The in-app Splash screen then takes over and runs the check.
+Convertly is offline-first: on-device conversions work immediately without a network connection, so Splash **never waits for the network** and **never displays server status, errors, or "waking" text**. A short native splash (logo on the background color) shows first while Flutter starts, followed by the in-app Splash screen.
 
 ### Contains:
 
 1. **Brand Block**
    - Convertly logo.
-   - Application name.
-
-2. **Status Message** (changes with the real state)
-   - Checking: "Connecting to Convertly..."
-   - Waking: "Waking up the server. This can take up to a minute."
-   - Ready: brief confirmation, then automatic navigation to Home.
-   - Unreachable: "We couldn't reach the server."
-   - Offline: "You're offline."
-
-3. **Activity Indicator**
-   - Indeterminate indicator only. No percentage and no fake progress bar, because the real wake-up time is unknown.
-
-4. **Elapsed Time**
-   - Shown once the waking state starts (for example "12 s"), so the user can see that something is happening.
-
-5. **Reassurance Text** (waking state only)
-   - "The server sleeps when it isn't used. Your files are not affected."
-
-6. **Actions** (only when needed)
-   - **Retry** button in the unreachable state.
-   - **Continue offline** in the offline or unreachable state, only if a cached copy of `/formats` exists. It opens Home with browsing enabled and conversion disabled until the server is reachable.
-
-### Splash states
-
-| State | Trigger | UI display |
-|---|---|---|
-| `checking` | App launch, `GET /health` in flight for less than about 3 s | "Connecting to Convertly..." with indicator |
-| `waking` | No successful response after about 3 s | Waking message, elapsed time, reassurance text |
-| `ready` | `GET /health` returns success | Prefetch `GET /formats`, then go to Home |
-| `unreachable` | No success after the maximum wait (about 90 s) | Failure message with Retry (and Continue offline if cached data exists) |
-| `offline` | No network connection detected | Offline message, auto-resumes when the connection returns |
+   - Application name (`Convertly`) and tagline (`Universal File Converter`).
 
 ### Behavior rules
 
-1. Call `GET /health` first. It must not touch the database or Supabase, so it answers as soon as the server is awake.
-2. Retry with exponential backoff and jitter (for example 1 s, 2 s, 4 s, then every 5 s), with a per-request timeout of about 10 s.
-3. When the server is ready, prefetch `GET /formats` and cache it (in memory and on disk) so Home, Tools and Setup open instantly.
-4. If the server answers quickly, skip the visible waiting state and go straight to Home. Avoid a flash of text by showing the Splash for a short minimum time only when the check is still running.
-5. Never show a raw network exception or stack trace.
-6. Pause retries while the app is in the background and resume on foreground.
-7. If the user is offline, listen for connectivity changes and resume the check automatically.
-8. The status message must be announced to screen readers when it changes.
+1. Initialize local state in parallel with a short minimum display time (about 2–3 seconds): theme & settings, cached `/formats` (or the bundled matrix snapshot on first launch), and local engine warm-up.
+2. Start the background `ServerMonitor` service without awaiting it.
+3. Navigate to Home (or Processing if a persisted remote job exists) as soon as local initialization is complete and the minimum display time has elapsed.
+4. All server wake-up, connectivity listening, and `/formats` refresh logic runs in the background via `ServerMonitor` and feeds `ToolAvailability` only (locking server-only tools while offline and unlocking them live when ready).
 
-**Main functionality:** Confirm the backend is awake, warm up the formats data, and then open Home.
+**Main functionality:** Warm up local state and open Home cleanly within 2–3 seconds.
 
-**Backend integration:** `GET /health` (wake-up check), then `GET /formats` (prefetch).
+**Background monitor:** `ServerMonitor` (`GET /health` with exponential backoff + jitter, 10 s per-request timeout, ~90 s budget, foreground low-frequency re-check, and `GET /formats` refresh on ready).
 
 ---
 

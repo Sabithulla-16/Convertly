@@ -4,7 +4,10 @@ import 'package:convertly_mobile/core/constants/app_limits.dart';
 import 'package:convertly_mobile/core/utils/file_format_utils.dart';
 import 'package:convertly_mobile/data/dtos/formats_dto.dart';
 import 'package:convertly_mobile/data/repositories/formats_repository.dart';
+import 'package:convertly_mobile/domain/models/bundled_formats_snapshot.dart';
+import 'package:convertly_mobile/domain/models/format_pair.dart';
 import 'package:convertly_mobile/domain/models/formats_catalog.dart';
+import 'package:convertly_mobile/domain/models/tool_execution_class.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 /// Fetches, caches (memory + disk), and queries supported conversion formats.
@@ -49,6 +52,51 @@ class FormatsService {
     } on Object catch (_) {
       return null;
     }
+  }
+
+  /// Loads cached formats from disk, or falls back to the bundled matrix
+  /// snapshot when no cache exists (e.g. very first offline launch).
+  FormatsCatalog loadFromDiskOrSnapshot() {
+    final cached = loadFromDisk();
+    if (cached != null) return cached;
+    final snapshot = BundledFormatsSnapshot.build();
+    _memoryCache = snapshot;
+    return snapshot;
+  }
+
+  /// Combines [serverCatalog] with the typed local Class A capability map so
+  /// all on-device tools are always present and nothing unsupported is shown.
+  FormatsCatalog mergeWithLocalCapabilities(FormatsCatalog serverCatalog) {
+    final seen = <String>{};
+    final mergedPairs = <FormatPair>[];
+
+    for (final localPair in LocalCapabilitiesCatalog.toFormatPairs()) {
+      final key = '${localPair.source}->${localPair.target}';
+      if (seen.add(key)) {
+        mergedPairs.add(localPair);
+      }
+    }
+
+    for (final pair in serverCatalog.pairs) {
+      final key = '${pair.source}->${pair.target}';
+      if (seen.add(key)) {
+        mergedPairs.add(pair);
+      }
+    }
+
+    final bySource = <String, List<String>>{};
+    for (final pair in mergedPairs) {
+      bySource.putIfAbsent(pair.source, () => <String>[]).add(pair.target);
+    }
+
+    return FormatsCatalog(
+      totalPairs: mergedPairs.length,
+      pairs: List.unmodifiable(mergedPairs),
+      bySource: bySource.map(
+        (key, value) => MapEntry(key, List.unmodifiable(value)),
+      ),
+      isSnapshot: serverCatalog.isSnapshot,
+    );
   }
 
   /// Fetches `/formats` from the backend and updates memory + disk cache.

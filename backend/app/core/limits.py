@@ -88,10 +88,17 @@ async def kill_process_group(proc: asyncio.subprocess.Process) -> None:
     if proc.returncode is not None:
         return
     if not sys.platform.startswith("win") and hasattr(os, "killpg"):  # pragma: no cover
-        try:
-            os.killpg(proc.pid, signal.SIGKILL)
-        except ProcessLookupError:
-            pass
+        pid = getattr(proc, "pid", None)
+        if pid is not None:
+            try:
+                os.killpg(pid, signal.SIGKILL)
+            except ProcessLookupError:
+                pass
+        else:
+            try:
+                proc.kill()
+            except ProcessLookupError:
+                pass
     else:
         try:
             proc.kill()

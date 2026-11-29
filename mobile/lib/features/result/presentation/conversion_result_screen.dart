@@ -42,13 +42,20 @@ class _ConversionResultScreenState
   int? _downloadedBytes;
   String? _downloadError;
 
+  bool get _isLocalJob => widget.job?.id.startsWith('local_') ?? false;
+
   @override
   void initState() {
     super.initState();
-    _updateRemaining();
-    _expiryTimer = Timer.periodic(const Duration(seconds: 30), (_) {
-      if (mounted) _updateRemaining();
-    });
+    if (_isLocalJob) {
+      _downloadedPath = widget.job?.outputPath;
+      _downloadedBytes = widget.job?.sizeBytes;
+    } else {
+      _updateRemaining();
+      _expiryTimer = Timer.periodic(const Duration(seconds: 30), (_) {
+        if (mounted) _updateRemaining();
+      });
+    }
   }
 
   @override
@@ -71,6 +78,7 @@ class _ConversionResultScreenState
   bool get _isExpired {
     final job = widget.job;
     if (job == null) return true;
+    if (_isLocalJob) return false;
     return job.expiresAt.toUtc().isBefore(_nowUtc()) ||
         job.downloadUrl == null ||
         job.downloadUrl!.isEmpty;
@@ -505,31 +513,35 @@ class _ConversionResultScreenState
                   label: const Text('Share File'),
                 ),
 
-                const SizedBox(height: AppSpacing.lg),
+                if (!_isLocalJob) ...[
+                  const SizedBox(height: AppSpacing.lg),
 
-                // Expiry Notice
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    Icon(
-                      Symbols.schedule,
-                      size: 16,
-                      color: expired ? colors.error : colors.secondaryText,
-                    ),
-                    const SizedBox(width: AppSpacing.xs),
-                    Flexible(
-                      child: Text(
-                        expired
-                            ? 'Download link expired'
-                            : '${_formatExpiry(_remaining)} • Temporary link',
-                        style: textTheme.bodySmall?.copyWith(
-                          color: expired ? colors.error : colors.secondaryText,
-                        ),
-                        textAlign: TextAlign.center,
+                  // Expiry Notice (server-hosted files only)
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      Icon(
+                        Symbols.schedule,
+                        size: 16,
+                        color: expired ? colors.error : colors.secondaryText,
                       ),
-                    ),
-                  ],
-                ),
+                      const SizedBox(width: AppSpacing.xs),
+                      Flexible(
+                        child: Text(
+                          expired
+                              ? 'Download link expired'
+                              : '${_formatExpiry(_remaining)} • Temporary link',
+                          style: textTheme.bodySmall?.copyWith(
+                            color: expired
+                                ? colors.error
+                                : colors.secondaryText,
+                          ),
+                          textAlign: TextAlign.center,
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
 
                 const SizedBox(height: AppSpacing.lg),
 

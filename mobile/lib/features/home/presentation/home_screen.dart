@@ -3,13 +3,15 @@ import 'dart:async';
 import 'package:convertly_mobile/core/constants/app_radius.dart';
 import 'package:convertly_mobile/core/constants/app_spacing.dart';
 import 'package:convertly_mobile/core/providers/app_providers.dart';
+import 'package:convertly_mobile/core/providers/tool_availability_provider.dart';
 import 'package:convertly_mobile/core/services/formats_state_provider.dart';
-import 'package:convertly_mobile/core/services/server_status_service.dart';
 import 'package:convertly_mobile/core/theme/app_colors.dart';
 import 'package:convertly_mobile/core/theme/app_typography.dart';
 import 'package:convertly_mobile/core/utils/file_format_utils.dart';
 import 'package:convertly_mobile/core/utils/haptics_helper.dart';
 import 'package:convertly_mobile/core/widgets/brand_mark.dart';
+import 'package:convertly_mobile/core/widgets/tool_availability_widgets.dart';
+import 'package:convertly_mobile/domain/models/tool_execution_class.dart';
 import 'package:convertly_mobile/features/home/application/file_validation_service.dart';
 import 'package:convertly_mobile/features/home/domain/picked_file_info.dart';
 import 'package:convertly_mobile/features/home/presentation/widgets/skeleton_box.dart';
@@ -181,12 +183,6 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     final textTheme = Theme.of(context).textTheme;
     final formatsState = ref.watch(formatsCatalogProvider);
     final formatsService = ref.watch(formatsServiceProvider);
-    final serverState = ref.watch(serverStatusProvider);
-
-    final isOffline =
-        widget.initialOffline ||
-        serverState is ServerOffline ||
-        (formatsState is FormatsLoaded && formatsState.isOfflineCache);
     final maxMb = formatsService.overallMaxFileSizeMb;
 
     return Scaffold(
@@ -221,21 +217,6 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                 AppSpacing.xl,
               ),
               children: [
-                if (isOffline) ...[
-                  _OfflineBanner(
-                    onRetry: () {
-                      unawaited(
-                        ref.read(serverStatusProvider.notifier).retry(),
-                      );
-                      unawaited(
-                        ref
-                            .read(formatsCatalogProvider.notifier)
-                            .load(forceRefresh: true),
-                      );
-                    },
-                  ),
-                  const SizedBox(height: AppSpacing.md),
-                ],
                 // Welcome Section
                 Text.rich(
                   TextSpan(
@@ -453,48 +434,6 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
   }
 }
 
-class _OfflineBanner extends StatelessWidget {
-  const _OfflineBanner({required this.onRetry});
-
-  final VoidCallback onRetry;
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = context.appColors;
-    final textTheme = Theme.of(context).textTheme;
-    return Container(
-      padding: const EdgeInsets.symmetric(
-        horizontal: AppSpacing.md,
-        vertical: AppSpacing.sm,
-      ),
-      decoration: BoxDecoration(
-        color: colors.warningContainer,
-        borderRadius: AppRadius.mdAll,
-        border: Border.all(color: colors.warning.withValues(alpha: 0.4)),
-      ),
-      child: Row(
-        children: [
-          Icon(Symbols.cloud_off, size: 20, color: colors.onWarningContainer),
-          const SizedBox(width: AppSpacing.sm),
-          Expanded(
-            child: Text(
-              'Offline mode • Showing cached formats',
-              style: textTheme.bodySmall?.copyWith(
-                color: colors.onWarningContainer,
-                fontWeight: FontWeight.w600,
-              ),
-            ),
-          ),
-          TextButton(
-            onPressed: onRetry,
-            child: const Text('Retry'),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
 class _MagicMismatchBanner extends StatelessWidget {
   const _MagicMismatchBanner({
     required this.mismatch,
@@ -634,7 +573,7 @@ class _InlineAlertCard extends StatelessWidget {
   }
 }
 
-class _QuickToolsGrid extends StatelessWidget {
+class _QuickToolsGrid extends ConsumerWidget {
   const _QuickToolsGrid({
     required this.pdfOperations,
     required this.onOpenCategory,
@@ -672,7 +611,7 @@ class _QuickToolsGrid extends StatelessWidget {
   ];
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     return LayoutBuilder(
       builder: (context, constraints) {
         final itemWidth = (constraints.maxWidth - AppSpacing.md) / 2;
@@ -680,48 +619,53 @@ class _QuickToolsGrid extends StatelessWidget {
           spacing: AppSpacing.md,
           runSpacing: AppSpacing.md,
           children: _items.map((item) {
+            final execClass = item.id == 'office'
+                ? ToolExecutionClass.serverOnly
+                : ToolExecutionClass.local;
+            final availability = ref.watch(
+              executionClassAvailabilityProvider(execClass),
+            );
             return SizedBox(
               width: itemWidth,
-              child: Card(
-                clipBehavior: Clip.antiAlias,
-                child: InkWell(
-                  onTap: () => onOpenCategory(item.id),
-                  child: Padding(
-                    padding: const EdgeInsets.all(AppSpacing.md),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Container(
-                          width: 36,
-                          height: 36,
-                          decoration: BoxDecoration(
-                            color: context.appColors.selectedBackground,
-                            borderRadius: AppRadius.smAll,
-                          ),
-                          child: Icon(
-                            item.icon,
-                            size: 20,
-                            color: context.appColors.primary,
-                          ),
+              child: ToolAvailabilityCard(
+                toolName: item.title,
+                availability: availability,
+                onTap: () => onOpenCategory(item.id),
+                child: Padding(
+                  padding: const EdgeInsets.all(AppSpacing.md),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Container(
+                        width: 36,
+                        height: 36,
+                        decoration: BoxDecoration(
+                          color: context.appColors.selectedBackground,
+                          borderRadius: AppRadius.smAll,
                         ),
-                        const SizedBox(height: AppSpacing.sm),
-                        Text(
-                          item.title,
-                          style: Theme.of(context).textTheme.labelLarge,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
+                        child: Icon(
+                          item.icon,
+                          size: 20,
+                          color: context.appColors.primary,
                         ),
-                        const SizedBox(height: AppSpacing.xs),
-                        Text(
-                          item.id == 'pdf' && pdfOperations.isNotEmpty
-                              ? '${pdfOperations.take(3).map((op) => op.name.replaceFirst(' PDF', '').replaceFirst(' Pages', '')).join(', ')} & more'
-                              : item.subtitle,
-                          style: Theme.of(context).textTheme.bodySmall,
-                          maxLines: 2,
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                      ],
-                    ),
+                      ),
+                      const SizedBox(height: AppSpacing.sm),
+                      Text(
+                        item.title,
+                        style: Theme.of(context).textTheme.labelLarge,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                      const SizedBox(height: AppSpacing.xs),
+                      Text(
+                        item.id == 'pdf' && pdfOperations.isNotEmpty
+                            ? '${pdfOperations.take(3).map((op) => op.name.replaceFirst(' PDF', '').replaceFirst(' Pages', '')).join(', ')} & more'
+                            : item.subtitle,
+                        style: Theme.of(context).textTheme.bodySmall,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ],
                   ),
                 ),
               ),

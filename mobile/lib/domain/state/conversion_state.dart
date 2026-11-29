@@ -129,6 +129,10 @@ final class ConversionProcessing extends ConversionState {
     required this.sizeBytes,
     required this.elapsedSeconds,
     this.retryAfterSeconds,
+    this.isLocal = false,
+    this.currentItem = 0,
+    this.totalItems = 0,
+    this.progressFraction,
   });
 
   final String jobId;
@@ -138,6 +142,10 @@ final class ConversionProcessing extends ConversionState {
   final int sizeBytes;
   final int elapsedSeconds;
   final int? retryAfterSeconds;
+  final bool isLocal;
+  final int currentItem;
+  final int totalItems;
+  final double? progressFraction;
 }
 
 final class ConversionDone extends ConversionState {

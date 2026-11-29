@@ -1,8 +1,9 @@
-import 'package:convertly_mobile/core/constants/app_radius.dart';
 import 'package:convertly_mobile/core/constants/app_spacing.dart';
+import 'package:convertly_mobile/core/providers/tool_availability_provider.dart';
 import 'package:convertly_mobile/core/services/formats_state_provider.dart';
 import 'package:convertly_mobile/core/theme/app_colors.dart';
 import 'package:convertly_mobile/core/theme/app_typography.dart';
+import 'package:convertly_mobile/core/widgets/tool_availability_widgets.dart';
 import 'package:convertly_mobile/domain/models/format_pair.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -122,31 +123,42 @@ class _SupportedFormatsSheetState extends ConsumerState<SupportedFormatsSheet> {
                         const SizedBox(height: AppSpacing.xs),
                     itemBuilder: (context, index) {
                       final pair = pairs[index];
-                      return Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: AppSpacing.md,
-                          vertical: AppSpacing.sm,
+                      final availability = ref.watch(
+                        toolAvailabilityProvider(
+                          ToolAvailabilityQuery(
+                            sourceFormat: pair.source,
+                            targetFormat: pair.target,
+                          ),
                         ),
-                        decoration: BoxDecoration(
-                          color: colors.cardBackground,
-                          borderRadius: AppRadius.smAll,
-                          border: Border.all(color: colors.border),
-                        ),
-                        child: Row(
-                          children: [
-                            Text(
-                              '${pair.source.toUpperCase()} → ${pair.target.toUpperCase()}',
-                              style: AppTypography.mono(
-                                color: colors.primaryText,
-                                fontWeight: FontWeight.w600,
+                      );
+                      final label =
+                          '${pair.source.toUpperCase()} → ${pair.target.toUpperCase()}';
+                      return ToolAvailabilityCard(
+                        toolName: label,
+                        availability: availability,
+                        compact: true,
+                        onTap: () {},
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: AppSpacing.md,
+                            vertical: AppSpacing.sm,
+                          ),
+                          child: Row(
+                            children: [
+                              Text(
+                                label,
+                                style: AppTypography.mono(
+                                  color: colors.primaryText,
+                                  fontWeight: FontWeight.w600,
+                                ),
                               ),
-                            ),
-                            const Spacer(),
-                            Text(
-                              pair.converter,
-                              style: textTheme.bodySmall,
-                            ),
-                          ],
+                              const Spacer(),
+                              Text(
+                                pair.converter,
+                                style: textTheme.bodySmall,
+                              ),
+                            ],
+                          ),
                         ),
                       );
                     },

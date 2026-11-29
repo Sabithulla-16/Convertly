@@ -7,9 +7,14 @@ class FormatsCatalog {
     required this.totalPairs,
     required this.pairs,
     required this.bySource,
+    this.isSnapshot = false,
   });
 
   final int totalPairs;
   final List<FormatPair> pairs;
   final Map<String, List<String>> bySource;
+
+  /// True when loaded from the bundled offline matrix snapshot rather than
+  /// live or cached `/formats`.
+  final bool isSnapshot;
 }

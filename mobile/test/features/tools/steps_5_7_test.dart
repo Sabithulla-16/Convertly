@@ -240,7 +240,10 @@ void main() {
       onLaunched: (input) => captured = input,
     );
 
-    await tester.tap(find.text('90°'));
+    final rotateChip = find.text('90°');
+    await tester.ensureVisible(rotateChip);
+    await tester.pumpAndSettle();
+    await tester.tap(rotateChip);
     await tester.pumpAndSettle();
 
     final btn = find.widgetWithText(FilledButton, 'Images to PDF');

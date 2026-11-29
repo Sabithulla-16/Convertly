@@ -1,15 +1,18 @@
 import 'dart:async';
+import 'dart:ui';
 
 import 'package:convertly_mobile/core/constants/app_radius.dart';
 import 'package:convertly_mobile/core/constants/app_spacing.dart';
 import 'package:convertly_mobile/core/providers/app_providers.dart';
+import 'package:convertly_mobile/core/providers/tool_availability_provider.dart';
 import 'package:convertly_mobile/core/services/conversion_controller.dart';
 import 'package:convertly_mobile/core/services/formats_state_provider.dart';
-import 'package:convertly_mobile/core/services/server_status_service.dart';
 import 'package:convertly_mobile/core/theme/app_colors.dart';
 import 'package:convertly_mobile/core/theme/app_typography.dart';
 import 'package:convertly_mobile/core/utils/file_format_utils.dart';
 import 'package:convertly_mobile/core/utils/haptics_helper.dart';
+import 'package:convertly_mobile/core/widgets/tool_availability_widgets.dart';
+import 'package:convertly_mobile/domain/models/tool_availability.dart';
 import 'package:convertly_mobile/features/home/application/file_validation_service.dart';
 import 'package:convertly_mobile/features/home/domain/picked_file_info.dart';
 import 'package:convertly_mobile/features/home/presentation/widgets/skeleton_box.dart';
@@ -248,30 +251,37 @@ class _ConversionSetupScreenState extends ConsumerState<ConversionSetupScreen> {
     final textTheme = Theme.of(context).textTheme;
     final formatsState = ref.watch(formatsCatalogProvider);
     final formatsService = ref.watch(formatsServiceProvider);
-    final serverState = ref.watch(serverStatusProvider);
 
     final source = _effectiveSource;
     final targets = source.isNotEmpty
         ? formatsService.targetsFor(source)
         : const <String>[];
-    final isOffline =
-        serverState is ServerOffline ||
-        (formatsState is FormatsLoaded && formatsState.isOfflineCache);
+    final selectedAvailability = (_selectedTarget != null && source.isNotEmpty)
+        ? ref.watch(
+            toolAvailabilityProvider(
+              ToolAvailabilityQuery(
+                sourceFormat: source,
+                targetFormat: _selectedTarget!,
+              ),
+            ),
+          )
+        : null;
     final isBestEffort =
         _selectedTarget != null &&
         source.isNotEmpty &&
         formatsService.isBestEffort(source, _selectedTarget!);
 
+    final isSelectedLocked = selectedAvailability?.isLocked ?? false;
     final canConvert =
         _file != null &&
         _selectedTarget != null &&
         targets.contains(_selectedTarget) &&
-        !isOffline &&
+        !isSelectedLocked &&
         !_isSubmitting;
 
     String? disabledReason;
-    if (isOffline) {
-      disabledReason = 'Conversion is unavailable while offline.';
+    if (isSelectedLocked) {
+      disabledReason = 'This conversion needs an internet connection.';
     } else if (_file == null) {
       disabledReason = 'Select a file first to start conversion.';
     } else if (targets.isEmpty && formatsState is! FormatsLoading) {
@@ -466,9 +476,18 @@ class _ConversionSetupScreenState extends ConsumerState<ConversionSetupScreen> {
                             runSpacing: AppSpacing.sm,
                             children: targets.map((target) {
                               final isSelected = target == _selectedTarget;
+                              final availability = ref.watch(
+                                toolAvailabilityProvider(
+                                  ToolAvailabilityQuery(
+                                    sourceFormat: source,
+                                    targetFormat: target,
+                                  ),
+                                ),
+                              );
                               return _OutputFormatButton(
                                 format: target,
                                 isSelected: isSelected,
+                                availability: availability,
                                 onTap: () => _selectTarget(target),
                               );
                             }).toList(),
@@ -874,63 +893,135 @@ class _OutputFormatButton extends StatelessWidget {
   const _OutputFormatButton({
     required this.format,
     required this.isSelected,
+    required this.availability,
     required this.onTap,
   });
 
   final String format;
   final bool isSelected;
+  final ToolAvailability availability;
   final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
     final colors = context.appColors;
+    final textTheme = Theme.of(context).textTheme;
+    final isLocked = availability.isLocked;
+    final reduceMotion = MediaQuery.disableAnimationsOf(context);
+    final duration = reduceMotion
+        ? Duration.zero
+        : const Duration(milliseconds: 220);
+
+    final inner = AnimatedOpacity(
+      duration: duration,
+      opacity: isLocked ? 0.55 : 1.0,
+      child: ImageFiltered(
+        enabled: isLocked,
+        imageFilter: ImageFilter.blur(sigmaX: 1.5, sigmaY: 1.5),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            if (isSelected && !isLocked) ...[
+              Icon(
+                Symbols.check,
+                size: 16,
+                color: colors.onPrimary,
+              ),
+              const SizedBox(width: AppSpacing.xs),
+            ],
+            Text(
+              format.toUpperCase(),
+              style: AppTypography.mono(
+                color: isSelected && !isLocked
+                    ? colors.onPrimary
+                    : colors.primaryText,
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+
+    final button = InkWell(
+      onTap: isLocked
+          ? () => unawaited(showNeedsInternetSheet(context))
+          : onTap,
+      borderRadius: AppRadius.mdAll,
+      child: Container(
+        constraints: const BoxConstraints(
+          minWidth: 76,
+          minHeight: AppSpacing.minTouchTarget,
+        ),
+        padding: const EdgeInsets.symmetric(
+          horizontal: AppSpacing.md,
+          vertical: AppSpacing.sm,
+        ),
+        decoration: BoxDecoration(
+          color: isSelected && !isLocked
+              ? colors.primary
+              : colors.cardBackground,
+          borderRadius: AppRadius.mdAll,
+          border: Border.all(
+            color: isSelected && !isLocked ? colors.primary : colors.border,
+            width: isSelected && !isLocked ? 1.5 : 1,
+          ),
+        ),
+        child: Stack(
+          alignment: Alignment.center,
+          children: [
+            ClipRect(child: inner),
+            if (isLocked)
+              Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: AppSpacing.xs,
+                  vertical: 2,
+                ),
+                decoration: BoxDecoration(
+                  color: colors.cardBackground,
+                  borderRadius: AppRadius.fullAll,
+                  border: Border.all(color: colors.border),
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(
+                      Symbols.cloud_off,
+                      size: 12,
+                      color: colors.primaryText,
+                    ),
+                    const SizedBox(width: 4),
+                    Text(
+                      'Needs internet',
+                      style: textTheme.labelSmall?.copyWith(
+                        color: colors.primaryText,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+          ],
+        ),
+      ),
+    );
+
+    if (isLocked) {
+      return Semantics(
+        container: true,
+        enabled: false,
+        label: '${format.toUpperCase()}, needs internet, unavailable',
+        excludeSemantics: true,
+        child: button,
+      );
+    }
+
     return Semantics(
       button: true,
       selected: isSelected,
       label: 'Output format ${format.toUpperCase()}',
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: AppRadius.mdAll,
-        child: Container(
-          constraints: const BoxConstraints(
-            minWidth: 76,
-            minHeight: AppSpacing.minTouchTarget,
-          ),
-          padding: const EdgeInsets.symmetric(
-            horizontal: AppSpacing.md,
-            vertical: AppSpacing.sm,
-          ),
-          decoration: BoxDecoration(
-            color: isSelected ? colors.primary : colors.cardBackground,
-            borderRadius: AppRadius.mdAll,
-            border: Border.all(
-              color: isSelected ? colors.primary : colors.border,
-              width: isSelected ? 1.5 : 1,
-            ),
-          ),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              if (isSelected) ...[
-                Icon(
-                  Symbols.check,
-                  size: 16,
-                  color: colors.onPrimary,
-                ),
-                const SizedBox(width: AppSpacing.xs),
-              ],
-              Text(
-                format.toUpperCase(),
-                style: AppTypography.mono(
-                  color: isSelected ? colors.onPrimary : colors.primaryText,
-                  fontWeight: FontWeight.w700,
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
+      child: button,
     );
   }
 }

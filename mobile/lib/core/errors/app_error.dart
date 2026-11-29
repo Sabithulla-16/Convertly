@@ -89,3 +89,32 @@ final class UnknownError extends AppError {
 
   final String requestId;
 }
+
+final class LocalOutOfMemoryError extends AppError {
+  const LocalOutOfMemoryError({
+    super.friendlyMessage = "This file is too large for your device's memory.",
+    super.nextAction = 'Close other apps or try a smaller file.',
+  });
+}
+
+final class LocalUnreadableFileError extends AppError {
+  const LocalUnreadableFileError({
+    super.friendlyMessage = "We couldn't read this file.",
+    super.nextAction = "Check that the file isn't damaged and try again.",
+  });
+}
+
+final class UnsupportedPdfFeatureError extends AppError {
+  const UnsupportedPdfFeatureError({
+    super.friendlyMessage =
+        "This PDF uses a feature that isn't supported offline.",
+    super.nextAction = 'Try another PDF file.',
+  });
+}
+
+final class PdfPasswordError extends AppError {
+  const PdfPasswordError({
+    super.friendlyMessage = 'The PDF password is missing or incorrect.',
+    super.nextAction = 'Enter the correct password and try again.',
+  });
+}

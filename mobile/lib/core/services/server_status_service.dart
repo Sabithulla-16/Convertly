@@ -45,6 +45,7 @@ class ServerStatusNotifier extends StateNotifier<ServerStatusState> {
     Connectivity? connectivity,
     Duration wakingThreshold = const Duration(seconds: 3),
     Duration maxWait = const Duration(seconds: 90),
+    Duration readyRecheckInterval = const Duration(minutes: 5),
     Random? random,
     bool listenToConnectivity = true,
   }) : _healthRepository = healthRepository,
@@ -52,6 +53,7 @@ class ServerStatusNotifier extends StateNotifier<ServerStatusState> {
        _connectivity = connectivity ?? Connectivity(),
        _wakingThreshold = wakingThreshold,
        _maxWait = maxWait,
+       _readyRecheckInterval = readyRecheckInterval,
        _random = random ?? Random(),
        _listenToConnectivity = listenToConnectivity,
        super(const ServerChecking());
@@ -61,6 +63,7 @@ class ServerStatusNotifier extends StateNotifier<ServerStatusState> {
   final Connectivity _connectivity;
   final Duration _wakingThreshold;
   final Duration _maxWait;
+  final Duration _readyRecheckInterval;
   final Random _random;
   final bool _listenToConnectivity;
 
@@ -69,6 +72,7 @@ class ServerStatusNotifier extends StateNotifier<ServerStatusState> {
   StreamSubscription<List<ConnectivityResult>>? _connectivitySub;
   Timer? _elapsedTimer;
   Timer? _retryTimer;
+  Timer? _readyRecheckTimer;
   CancelToken? _activeCancelToken;
 
   DateTime? _startedAt;
@@ -90,7 +94,7 @@ class ServerStatusNotifier extends StateNotifier<ServerStatusState> {
             if (isOffline) {
               _pauseTimers();
               state = const ServerOffline();
-            } else if (state is ServerOffline) {
+            } else if (state is ServerOffline || state is ServerUnreachable) {
               unawaited(retry());
             }
           },
@@ -118,6 +122,8 @@ class ServerStatusNotifier extends StateNotifier<ServerStatusState> {
     _inForeground = inForeground;
     if (!inForeground) {
       _pauseTimers();
+    } else if (state is ServerReady) {
+      _scheduleReadyRecheck();
     } else if (_isRunning &&
         state is! ServerReady &&
         state is! ServerUnreachable &&
@@ -199,6 +205,7 @@ class ServerStatusNotifier extends StateNotifier<ServerStatusState> {
       _pauseTimers();
       _isRunning = false;
       state = ServerReady(health: health);
+      _scheduleReadyRecheck();
     } on Object catch (e) {
       if (_disposed ||
           CancelToken.isCancel(
@@ -233,9 +240,33 @@ class ServerStatusNotifier extends StateNotifier<ServerStatusState> {
     }
   }
 
+  void _scheduleReadyRecheck() {
+    if (_disposed || !_inForeground) return;
+    _readyRecheckTimer?.cancel();
+    _readyRecheckTimer = Timer(_readyRecheckInterval, () {
+      if (_disposed || !_inForeground) return;
+      unawaited(_recheckWhileReady());
+    });
+  }
+
+  Future<void> _recheckWhileReady() async {
+    if (_disposed || !_inForeground) return;
+    try {
+      final health = await _healthRepository.checkHealth();
+      if (_disposed) return;
+      _formatsService.updateOverallMaxFileSizeMb(health.maxFileSizeMb);
+      state = ServerReady(health: health);
+      _scheduleReadyRecheck();
+    } on Object catch (_) {
+      if (_disposed || !_inForeground) return;
+      await retry();
+    }
+  }
+
   void _pauseTimers() {
     _retryTimer?.cancel();
     _elapsedTimer?.cancel();
+    _readyRecheckTimer?.cancel();
     _activeCancelToken?.cancel();
   }
 

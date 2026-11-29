@@ -278,6 +278,18 @@ abstract final class ToolOperationsCatalog {
       maxFiles: 25,
       optionsSchema: [
         ToolOptionField(
+          key: 'quality_preset',
+          label: 'Quality',
+          type: ToolOptionType.choice,
+          defaultValue: 'balanced',
+          choices: [
+            ToolOptionChoice(value: 'original', label: 'Original'),
+            ToolOptionChoice(value: 'balanced', label: 'Balanced'),
+            ToolOptionChoice(value: 'small', label: 'Small'),
+          ],
+          helperText: 'Balanced downscales large photos for fast sharing.',
+        ),
+        ToolOptionField(
           key: 'rotate',
           label: 'Rotate images',
           type: ToolOptionType.choice,

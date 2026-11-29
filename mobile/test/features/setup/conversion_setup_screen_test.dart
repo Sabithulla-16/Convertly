@@ -13,6 +13,16 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+class _FixedServerStatusNotifier extends ServerStatusNotifier {
+  _FixedServerStatusNotifier({
+    required super.healthRepository,
+    required super.formatsService,
+    required ServerStatusState initialState,
+  }) : super(listenToConnectivity: false) {
+    state = initialState;
+  }
+}
+
 class _FixedFormatsNotifier extends FormatsCatalogNotifier {
   _FixedFormatsNotifier(super._service, FormatsCatalogState fixedState) {
     state = fixedState;
@@ -70,10 +80,12 @@ void main() {
             ),
           ),
           serverStatusProvider.overrideWith(
-            (ref) => ServerStatusNotifier(
+            (ref) => _FixedServerStatusNotifier(
               healthRepository: FakeHealthRepository(),
               formatsService: formatsService,
-              listenToConnectivity: false,
+              initialState: isOffline
+                  ? const ServerOffline()
+                  : const ServerChecking(),
             ),
           ),
         ],
@@ -126,21 +138,21 @@ void main() {
   );
 
   testWidgets(
-    'ConversionSetupScreen handles preselected route params and offline disabled state',
+    'ConversionSetupScreen handles preselected route params and offline disabled state for server-only pairs',
     (tester) async {
       await pumpSetup(
         tester,
         preselectedSource: 'pdf',
-        preselectedTarget: 'txt',
+        preselectedTarget: 'docx',
         isOffline: true,
       );
 
       expect(find.text('No file selected'), findsOneWidget);
       await tester.drag(find.byType(ListView), const Offset(0, -300));
       await tester.pumpAndSettle();
-      expect(find.text('Convert to TXT'), findsOneWidget);
+      expect(find.text('Convert to DOCX'), findsOneWidget);
       expect(
-        find.text('Conversion is unavailable while offline.'),
+        find.text('This conversion needs an internet connection.'),
         findsOneWidget,
       );
     },

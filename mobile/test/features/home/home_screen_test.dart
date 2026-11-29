@@ -130,27 +130,30 @@ void main() {
     },
   );
 
-  testWidgets('HomeScreen shows offline banner and error retry states', (
-    tester,
-  ) async {
-    await pumpHome(
+  testWidgets(
+    'HomeScreen omits offline error banner and shows formats error retry',
+    (
       tester,
-      formatsState: const FormatsLoaded(
-        catalog: testCatalog,
-        isOfflineCache: true,
-      ),
-    );
-    expect(find.textContaining('Offline mode'), findsOneWidget);
+    ) async {
+      await pumpHome(
+        tester,
+        formatsState: const FormatsLoaded(
+          catalog: testCatalog,
+          isOfflineCache: true,
+        ),
+      );
+      expect(find.textContaining('Offline mode'), findsNothing);
 
-    await pumpHome(
-      tester,
-      formatsState: const FormatsError(NetworkError()),
-    );
-    await tester.drag(find.byType(ListView), const Offset(0, -600));
-    await tester.pumpAndSettle();
-    expect(find.text("We couldn't reach the server."), findsOneWidget);
-    expect(find.text('Retry'), findsOneWidget);
-  });
+      await pumpHome(
+        tester,
+        formatsState: const FormatsError(NetworkError()),
+      );
+      await tester.drag(find.byType(ListView), const Offset(0, -600));
+      await tester.pumpAndSettle();
+      expect(find.text("We couldn't reach the server."), findsOneWidget);
+      expect(find.text('Retry'), findsOneWidget);
+    },
+  );
 
   testWidgets(
     'HomeScreen shows magic-byte mismatch warning and permission denial',

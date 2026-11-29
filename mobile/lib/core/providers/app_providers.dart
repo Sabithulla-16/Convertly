@@ -3,7 +3,11 @@ import 'dart:async';
 import 'package:convertly_mobile/core/network/api_client.dart';
 import 'package:convertly_mobile/core/services/conversion_controller.dart';
 import 'package:convertly_mobile/core/services/download_service.dart';
+import 'package:convertly_mobile/core/services/engine_router.dart';
 import 'package:convertly_mobile/core/services/formats_service.dart';
+import 'package:convertly_mobile/core/services/local_converters/local_converters_registry.dart';
+import 'package:convertly_mobile/core/services/local_engine.dart';
+import 'package:convertly_mobile/core/services/remote_engine.dart';
 import 'package:convertly_mobile/core/services/server_status_service.dart';
 import 'package:convertly_mobile/core/services/settings_service.dart';
 import 'package:convertly_mobile/core/services/wakelock_service.dart';
@@ -113,6 +117,34 @@ final serverStatusProvider =
       return notifier;
     });
 
+final localEngineProvider = Provider<LocalEngine>((ref) {
+  final engine = LocalEngine(
+    handlers: LocalConvertersRegistry.buildHandlers(),
+  );
+  ref.onDispose(engine.dispose);
+  return engine;
+});
+
+final remoteEngineProvider = Provider<RemoteEngine>((ref) {
+  final engine = RemoteEngine(
+    healthRepository: ref.watch(healthRepositoryProvider),
+    formatsService: ref.watch(formatsServiceProvider),
+    uploadRepository: ref.watch(uploadRepositoryProvider),
+    jobsRepository: ref.watch(jobsRepositoryProvider),
+    prefs: ref.watch(sharedPreferencesProvider),
+  );
+  ref.onDispose(engine.dispose);
+  return engine;
+});
+
+final engineRouterProvider = Provider<EngineRouter>((ref) {
+  return EngineRouter(
+    localEngine: ref.watch(localEngineProvider),
+    remoteEngine: ref.watch(remoteEngineProvider),
+    formatsService: ref.watch(formatsServiceProvider),
+  );
+});
+
 final conversionControllerProvider =
     StateNotifierProvider<ConversionController, ConversionState>((ref) {
       return ConversionController(
@@ -121,5 +153,6 @@ final conversionControllerProvider =
         uploadRepository: ref.watch(uploadRepositoryProvider),
         jobsRepository: ref.watch(jobsRepositoryProvider),
         prefs: ref.watch(sharedPreferencesProvider),
+        engineRouter: ref.watch(engineRouterProvider),
       );
     });

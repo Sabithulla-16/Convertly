@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:convertly_mobile/core/constants/app_radius.dart';
 import 'package:convertly_mobile/core/constants/app_spacing.dart';
 import 'package:convertly_mobile/core/providers/app_providers.dart';
+import 'package:convertly_mobile/core/providers/tool_availability_provider.dart';
 import 'package:convertly_mobile/core/services/formats_service.dart';
 import 'package:convertly_mobile/core/services/formats_state_provider.dart';
 import 'package:convertly_mobile/core/theme/app_colors.dart';
@@ -10,7 +11,9 @@ import 'package:convertly_mobile/core/theme/app_typography.dart';
 import 'package:convertly_mobile/core/utils/file_format_utils.dart';
 import 'package:convertly_mobile/core/utils/haptics_helper.dart';
 import 'package:convertly_mobile/core/widgets/brand_mark.dart';
+import 'package:convertly_mobile/core/widgets/tool_availability_widgets.dart';
 import 'package:convertly_mobile/domain/models/formats_catalog.dart';
+import 'package:convertly_mobile/domain/models/tool_execution_class.dart';
 import 'package:convertly_mobile/features/home/presentation/widgets/skeleton_box.dart';
 import 'package:convertly_mobile/features/tools/domain/tool_category.dart';
 import 'package:convertly_mobile/features/tools/domain/tool_operation.dart';
@@ -363,7 +366,7 @@ class _ToolsScreenState extends ConsumerState<ToolsScreen> {
   }
 }
 
-class _PopularPairCard extends StatelessWidget {
+class _PopularPairCard extends ConsumerWidget {
   const _PopularPairCard({
     required this.source,
     required this.target,
@@ -377,58 +380,64 @@ class _PopularPairCard extends StatelessWidget {
   final VoidCallback onTap;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final colors = context.appColors;
     final textTheme = Theme.of(context).textTheme;
+    final availability = ref.watch(
+      toolAvailabilityProvider(
+        ToolAvailabilityQuery(sourceFormat: source, targetFormat: target),
+      ),
+    );
+    final label = '${source.toUpperCase()} to ${target.toUpperCase()}';
 
-    return Card(
-      clipBehavior: Clip.antiAlias,
-      child: InkWell(
-        onTap: onTap,
-        child: Padding(
-          padding: const EdgeInsets.all(AppSpacing.md),
-          child: Row(
-            children: [
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      '${source.toUpperCase()} → ${target.toUpperCase()}',
-                      style: AppTypography.mono(
-                        color: colors.primaryText,
-                        fontWeight: FontWeight.w700,
-                      ),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
+    return ToolAvailabilityCard(
+      toolName: label,
+      availability: availability,
+      compact: true,
+      onTap: onTap,
+      child: Padding(
+        padding: const EdgeInsets.all(AppSpacing.md),
+        child: Row(
+          children: [
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    '${source.toUpperCase()} → ${target.toUpperCase()}',
+                    style: AppTypography.mono(
+                      color: colors.primaryText,
+                      fontWeight: FontWeight.w700,
                     ),
-                    const SizedBox(height: AppSpacing.xs),
-                    Text(subtitle, style: textTheme.bodySmall),
-                  ],
-                ),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                  const SizedBox(height: AppSpacing.xs),
+                  Text(subtitle, style: textTheme.bodySmall),
+                ],
               ),
-              Container(
-                width: 28,
-                height: 28,
-                decoration: BoxDecoration(
-                  color: colors.selectedBackground,
-                  borderRadius: AppRadius.smAll,
-                ),
-                child: Icon(
-                  Symbols.arrow_forward,
-                  size: 16,
-                  color: colors.primary,
-                ),
+            ),
+            Container(
+              width: 28,
+              height: 28,
+              decoration: BoxDecoration(
+                color: colors.selectedBackground,
+                borderRadius: AppRadius.smAll,
               ),
-            ],
-          ),
+              child: Icon(
+                Symbols.arrow_forward,
+                size: 16,
+                color: colors.primary,
+              ),
+            ),
+          ],
         ),
       ),
     );
   }
 }
 
-class _CategoryCard extends StatelessWidget {
+class _CategoryCard extends ConsumerWidget {
   const _CategoryCard({
     required this.info,
     required this.formatChips,
@@ -440,74 +449,79 @@ class _CategoryCard extends StatelessWidget {
   final VoidCallback onTap;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final colors = context.appColors;
     final textTheme = Theme.of(context).textTheme;
+    final execClass = info.id == 'office'
+        ? ToolExecutionClass.serverOnly
+        : ToolExecutionClass.local;
+    final availability = ref.watch(
+      executionClassAvailabilityProvider(execClass),
+    );
 
-    return Card(
-      clipBehavior: Clip.antiAlias,
-      child: InkWell(
-        onTap: onTap,
-        child: Padding(
-          padding: const EdgeInsets.all(AppSpacing.lg),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
-                children: [
-                  Container(
-                    width: 44,
-                    height: 44,
-                    decoration: BoxDecoration(
-                      color: colors.selectedBackground,
-                      borderRadius: AppRadius.mdAll,
-                    ),
-                    child: Icon(info.icon, color: colors.primary, size: 22),
+    return ToolAvailabilityCard(
+      toolName: info.title,
+      availability: availability,
+      onTap: onTap,
+      child: Padding(
+        padding: const EdgeInsets.all(AppSpacing.lg),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Container(
+                  width: 44,
+                  height: 44,
+                  decoration: BoxDecoration(
+                    color: colors.selectedBackground,
+                    borderRadius: AppRadius.mdAll,
                   ),
-                  const SizedBox(width: AppSpacing.md),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(info.title, style: textTheme.titleMedium),
-                        const SizedBox(height: AppSpacing.xs),
-                        Text(info.description, style: textTheme.bodySmall),
-                      ],
-                    ),
-                  ),
-                  Icon(Symbols.chevron_right, color: colors.secondaryText),
-                ],
-              ),
-              if (formatChips.isNotEmpty) ...[
-                const SizedBox(height: AppSpacing.md),
-                Wrap(
-                  spacing: AppSpacing.xs,
-                  runSpacing: AppSpacing.xs,
-                  children: formatChips.take(6).map((fmt) {
-                    return Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: AppSpacing.sm,
-                        vertical: AppSpacing.xs,
-                      ),
-                      decoration: BoxDecoration(
-                        color: colors.background,
-                        borderRadius: AppRadius.smAll,
-                        border: Border.all(color: colors.border),
-                      ),
-                      child: Text(
-                        fmt,
-                        style: AppTypography.mono(
-                          color: colors.primaryText,
-                          fontSize: 11,
-                          fontWeight: FontWeight.w600,
-                        ),
-                      ),
-                    );
-                  }).toList(),
+                  child: Icon(info.icon, color: colors.primary, size: 22),
                 ),
+                const SizedBox(width: AppSpacing.md),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(info.title, style: textTheme.titleMedium),
+                      const SizedBox(height: AppSpacing.xs),
+                      Text(info.description, style: textTheme.bodySmall),
+                    ],
+                  ),
+                ),
+                Icon(Symbols.chevron_right, color: colors.secondaryText),
               ],
+            ),
+            if (formatChips.isNotEmpty) ...[
+              const SizedBox(height: AppSpacing.md),
+              Wrap(
+                spacing: AppSpacing.xs,
+                runSpacing: AppSpacing.xs,
+                children: formatChips.take(6).map((fmt) {
+                  return Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: AppSpacing.sm,
+                      vertical: AppSpacing.xs,
+                    ),
+                    decoration: BoxDecoration(
+                      color: colors.background,
+                      borderRadius: AppRadius.smAll,
+                      border: Border.all(color: colors.border),
+                    ),
+                    child: Text(
+                      fmt,
+                      style: AppTypography.mono(
+                        color: colors.primaryText,
+                        fontSize: 11,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  );
+                }).toList(),
+              ),
             ],
-          ),
+          ],
         ),
       ),
     );
