@@ -39,4 +39,7 @@ jobs:
         run: ruff check app tests scripts
 
       - name: Run pytest suite
+        env:
+          ENABLE_PANDOC: "false"
+          ENABLE_LIBREOFFICE: "false"
         run: pytest -v

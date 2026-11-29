@@ -1,3 +1,6 @@
+@Tags(['golden'])
+library;
+
 import 'package:convertly_mobile/core/providers/app_providers.dart';
 import 'package:convertly_mobile/core/services/conversion_controller.dart';
 import 'package:convertly_mobile/core/services/formats_service.dart';
