@@ -55,6 +55,7 @@ class FakeJobService:
         client_ip_hash: str,
         ttl_hours: int,
         max_attempts: int = 3,
+        **extra: Any,
     ) -> dict[str, Any]:
         job_id = str(uuid4())
         now = datetime.now(timezone.utc)
@@ -62,6 +63,8 @@ class FakeJobService:
             "id": job_id,
             "status": "queued",
             "input_path": input_path,
+            "input_paths": extra.get("input_paths", [input_path]),
+            "options": extra.get("options", {}),
             "output_path": None,
             "source_format": source_format,
             "target_format": target_format,

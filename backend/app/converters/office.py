@@ -55,6 +55,7 @@ _LIBREOFFICE_PAIRS: set[tuple[str, str]] = {
     ("odt", "rtf"),
     ("odt", "txt"),
     ("odt", "html"),
+    ("html", "pdf"),
     # Spreadsheets
     ("xls", "pdf"),
     ("xlsx", "pdf"),

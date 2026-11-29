@@ -15,6 +15,8 @@ class QueuedJob:
     source_format: str
     target_format: str
     original_filename: str
+    input_paths: list[str] = field(default_factory=list)
+    size_bytes: int = 0
     options: dict[str, Any] = field(default_factory=dict)
     attempts: int = 1
     max_attempts: int = 3
@@ -29,9 +31,19 @@ class JobQueue:
         self._semaphore: asyncio.Semaphore | None = None
         self._wakeup_event: asyncio.Event | None = None
         self._job_options: dict[UUID, dict[str, Any]] = {}
+        self._job_secrets: dict[UUID, dict[str, Any]] = {}
+
+    def set_job_secrets(self, job_id: UUID, secrets: dict[str, Any]) -> None:
+        """Store memory-only secret options (e.g. passwords); never persisted to DB."""
+        if secrets:
+            self._job_secrets[job_id] = dict(secrets)
+
+    def pop_job_secrets(self, job_id: UUID) -> dict[str, Any]:
+        """Retrieve and immediately remove memory-only secrets for a claimed job."""
+        return self._job_secrets.pop(job_id, {})
 
     def set_job_options(self, job_id: UUID, options: dict[str, Any]) -> None:
-        """Store per-job options in memory for the worker to pick up."""
+        """Store per-job options in memory (legacy/test helper)."""
         if options:
             self._job_options[job_id] = dict(options)
 

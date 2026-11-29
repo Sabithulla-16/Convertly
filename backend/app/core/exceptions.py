@@ -34,6 +34,16 @@ def register_exception_handlers(app: FastAPI) -> None:
         request: Request,
         exc: StarletteHTTPException,
     ) -> JSONResponse:
+        if isinstance(exc.detail, dict):
+            code = str(exc.detail.get("code", f"http_{exc.status_code}"))
+            message = str(exc.detail.get("message", ""))
+            field = exc.detail.get("field")
+            details = {"field": field} if field is not None else None
+            return JSONResponse(
+                status_code=exc.status_code,
+                headers=getattr(exc, "headers", None),
+                content=_error_payload(code=code, message=message, details=details),
+            )
         return JSONResponse(
             status_code=exc.status_code,
             headers=getattr(exc, "headers", None),

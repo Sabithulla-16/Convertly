@@ -6,6 +6,7 @@ from typing import Any
 from uuid import UUID
 
 from app.core.resilience import retry_async
+from app.core.secrets import strip_secrets
 from app.schemas.jobs import JobStatus
 from supabase import Client
 
@@ -38,6 +39,8 @@ class JobService:
         self,
         *,
         input_path: str,
+        input_paths: list[str] | None = None,
+        options: dict[str, Any] | None = None,
         source_format: str,
         target_format: str,
         original_filename: str,
@@ -48,13 +51,18 @@ class JobService:
     ) -> dict[str, Any]:
         """Insert a new queued job row with a 24h (configurable) expiration."""
         now = datetime.now(timezone.utc)
-        payload = {
+        resolved_paths = list(input_paths) if input_paths else [input_path]
+        safe_options = strip_secrets(options)
+        payload: dict[str, Any] = {
             "status": JobStatus.QUEUED.value,
-            "input_path": input_path,
+            "input_path": resolved_paths[0],
+            "input_paths": resolved_paths,
+            "options": safe_options,
             "source_format": source_format,
             "target_format": target_format,
             "original_filename": original_filename,
             "size_bytes": size_bytes,
+            "original_size_bytes": size_bytes,
             "expires_at": (now + timedelta(hours=ttl_hours)).isoformat(),
             "client_ip_hash": client_ip_hash,
             "attempts": 0,
@@ -94,37 +102,65 @@ class JobService:
             "jobs.mark_processing",
         )
 
-    async def mark_done(self, job_id: UUID, output_path: str) -> None:
+    async def mark_done(
+        self,
+        job_id: UUID,
+        output_path: str,
+        *,
+        outputs: list[dict[str, Any]] | None = None,
+        warnings: list[dict[str, str]] | None = None,
+        original_size_bytes: int | None = None,
+        output_size_bytes: int | None = None,
+        output_filename: str | None = None,
+    ) -> None:
         """Idempotently transition a job to done (no-op if already done/expired)."""
         now = datetime.now(timezone.utc).isoformat()
+        update_payload: dict[str, Any] = {
+            "status": JobStatus.DONE.value,
+            "output_path": output_path,
+            "finished_at": now,
+            "error_message": None,
+            "error_code": None,
+        }
+        if outputs is not None:
+            update_payload["outputs"] = outputs
+        if warnings is not None:
+            update_payload["warnings"] = warnings
+        if original_size_bytes is not None:
+            update_payload["original_size_bytes"] = original_size_bytes
+        if output_size_bytes is not None:
+            update_payload["output_size_bytes"] = output_size_bytes
+        if output_filename is not None:
+            update_payload["output_filename"] = output_filename
+
         await self._run_db(
             lambda: self._client.table("jobs")
-            .update(
-                {
-                    "status": JobStatus.DONE.value,
-                    "output_path": output_path,
-                    "finished_at": now,
-                    "error_message": None,
-                }
-            )
+            .update(update_payload)
             .eq("id", str(job_id))
             .not_.in_("status", [JobStatus.DONE.value, JobStatus.EXPIRED.value])
             .execute(),
             "jobs.mark_done",
         )
 
-    async def mark_failed(self, job_id: UUID, error_message: str) -> None:
+    async def mark_failed(
+        self,
+        job_id: UUID,
+        error_message: str,
+        *,
+        error_code: str | None = None,
+    ) -> None:
         """Idempotently transition a job to failed (never overwrites done/expired)."""
         now = datetime.now(timezone.utc).isoformat()
+        payload: dict[str, Any] = {
+            "status": JobStatus.FAILED.value,
+            "finished_at": now,
+            "error_message": error_message[:1000],
+        }
+        if error_code:
+            payload["error_code"] = error_code
         await self._run_db(
             lambda: self._client.table("jobs")
-            .update(
-                {
-                    "status": JobStatus.FAILED.value,
-                    "finished_at": now,
-                    "error_message": error_message[:1000],
-                }
-            )
+            .update(payload)
             .eq("id", str(job_id))
             .not_.in_("status", [JobStatus.DONE.value, JobStatus.EXPIRED.value])
             .execute(),

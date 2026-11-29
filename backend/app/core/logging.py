@@ -6,6 +6,8 @@ import sys
 from contextvars import ContextVar
 from typing import Any
 
+from app.core.secrets import RedactingFilter
+
 request_id_ctx: ContextVar[str] = ContextVar("request_id", default="-")
 
 
@@ -40,6 +42,7 @@ def configure_logging(log_level: str = "INFO", json_logs: bool = False) -> None:
 
     handler = logging.StreamHandler(sys.stdout)
     handler.addFilter(RequestIdFilter())
+    handler.addFilter(RedactingFilter())
 
     if json_logs:
         handler.setFormatter(JsonLogFormatter())

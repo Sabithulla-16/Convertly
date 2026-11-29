@@ -19,6 +19,7 @@ from app.converters.registry import ConverterRegistry, build_default_registry
 from app.core.config import Settings, get_settings
 from app.core.exceptions import register_exception_handlers
 from app.core.logging import configure_logging, request_id_ctx
+from app.core.secrets import redact_sentry_event
 from app.core.security import limiter
 from app.services.cleanup_service import CleanupService
 from app.services.job_service import JobService
@@ -52,6 +53,7 @@ def create_app(
             dsn=resolved_settings.sentry_dsn,
             environment=resolved_settings.environment,
             traces_sample_rate=0.1,
+            before_send=redact_sentry_event,
         )
 
     runner = JobRunner(

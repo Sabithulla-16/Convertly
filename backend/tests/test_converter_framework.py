@@ -103,11 +103,11 @@ class InMemoryJobs:
     async def mark_processing(self, job_id: UUID) -> None:
         self.statuses.append("processing")
 
-    async def mark_done(self, job_id: UUID, output_path: str) -> None:
+    async def mark_done(self, job_id: UUID, output_path: str, **_: Any) -> None:
         self.statuses.append("done")
         self.output_path = output_path
 
-    async def mark_failed(self, job_id: UUID, error_message: str) -> None:
+    async def mark_failed(self, job_id: UUID, error_message: str, **_: Any) -> None:
         self.statuses.append("failed")
         self.error_message = error_message
 
@@ -124,7 +124,14 @@ def test_registry_and_formats_endpoint(test_settings: Settings) -> None:
     assert resp.status_code == 200
     body = resp.json()
     assert body["total_pairs"] == 1
-    assert body["pairs"] == [{"source": "txt", "target": "md", "converter": "uppercase_test"}]
+    assert body["pairs"] == [
+        {
+            "source": "txt",
+            "target": "md",
+            "converter": "uppercase_test",
+            "best_effort": False,
+        }
+    ]
     assert body["by_source"] == {"txt": ["md"]}
 
 

@@ -105,5 +105,14 @@ async def run_conversion_in_subprocess(
         if parsed_result and parsed_result.get("output_path")
         else output_path
     )
+    final_outputs = (
+        [Path(p) for p in parsed_result.get("output_paths", [])]
+        if parsed_result
+        else []
+    )
     warnings = list(parsed_result.get("warnings", [])) if parsed_result else []
-    return ConversionResult(output_path=final_output, warnings=warnings)
+    return ConversionResult(
+        output_path=final_output,
+        output_paths=final_outputs,
+        warnings=warnings,
+    )

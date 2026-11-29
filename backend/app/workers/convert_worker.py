@@ -53,6 +53,7 @@ async def _run(args: argparse.Namespace) -> int:
             {
                 "ok": True,
                 "output_path": str(res.output_path),
+                "output_paths": [str(p) for p in res.output_paths],
                 "warnings": res.warnings,
             },
         )

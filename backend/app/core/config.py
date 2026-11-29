@@ -78,6 +78,9 @@ class Settings(BaseSettings):
     ]
 
     max_file_size_mb: int = 50
+    max_files_per_job: int = 25
+    max_total_mb_per_job: int = 100
+    output_zip_threshold: int = 5
     max_image_size_mb: int = 25
     max_pdf_size_mb: int = 50
     max_office_size_mb: int = 30

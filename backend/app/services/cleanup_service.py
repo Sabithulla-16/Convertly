@@ -56,7 +56,7 @@ class CleanupService:
 
         expired_resp = await asyncio.to_thread(
             lambda: self._client.table("jobs")
-            .select("id,input_path,output_path")
+            .select("id,input_path,input_paths,output_path,outputs")
             .neq("status", JobStatus.EXPIRED.value)
             .lte("expires_at", now_iso)
             .limit(batch_size)
@@ -65,8 +65,24 @@ class CleanupService:
         expired_rows: list[dict[str, Any]] = expired_resp.data or []
 
         if expired_rows:
-            upload_paths = [r["input_path"] for r in expired_rows if r.get("input_path")]
-            result_paths = [r["output_path"] for r in expired_rows if r.get("output_path")]
+            upload_paths_set: set[str] = set()
+            result_paths_set: set[str] = set()
+            for r in expired_rows:
+                if r.get("input_path"):
+                    upload_paths_set.add(str(r["input_path"]))
+                if isinstance(r.get("input_paths"), list):
+                    for p in r["input_paths"]:
+                        if p:
+                            upload_paths_set.add(str(p))
+                if r.get("output_path"):
+                    result_paths_set.add(str(r["output_path"]))
+                if isinstance(r.get("outputs"), list):
+                    for out in r["outputs"]:
+                        if isinstance(out, dict) and out.get("path"):
+                            result_paths_set.add(str(out["path"]))
+
+            upload_paths = sorted(upload_paths_set)
+            result_paths = sorted(result_paths_set)
             job_ids = [r["id"] for r in expired_rows if r.get("id")]
 
             if upload_paths:

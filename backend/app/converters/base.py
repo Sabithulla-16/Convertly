@@ -19,6 +19,7 @@ class ConversionResult:
     """Metadata returned by a successful converter run."""
 
     output_path: Path
+    output_paths: list[Path] = field(default_factory=list)
     warnings: list[str] = field(default_factory=list)
 
 

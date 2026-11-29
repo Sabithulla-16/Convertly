@@ -3,15 +3,19 @@
 import asyncio
 import logging
 import time
+import zipfile
 from collections.abc import Callable
+from dataclasses import dataclass, field
 from pathlib import Path
+from typing import Any
 from uuid import UUID
 
-from app.converters.base import ConversionError
+from app.converters.base import ConversionError, ConversionResult
 from app.converters.registry import ConverterRegistry
 from app.core.config import get_settings
 from app.core.limits import ZipBombError, validate_zip_safety
 from app.core.metrics import metrics
+from app.core.operations import ErrorCode, map_exception_to_error_code
 from app.core.security import MalwareDetectedError, scan_file_with_clamav
 from app.services.job_service import JobService
 from app.services.storage_service import StorageError, StorageService
@@ -22,6 +26,16 @@ from app.workers.subprocess_runner import run_conversion_in_subprocess
 
 logger = logging.getLogger(__name__)
 _ZIP_FORMATS = frozenset({"docx", "xlsx", "pptx", "odt", "ods", "odp", "epub", "zip"})
+
+
+@dataclass(slots=True)
+class _RunOutcome:
+    output_path: str
+    outputs: list[dict[str, Any]] = field(default_factory=list)
+    warnings: list[dict[str, str]] = field(default_factory=list)
+    original_size_bytes: int = 0
+    output_size_bytes: int = 0
+    output_filename: str = ""
 
 
 class JobRunner:
@@ -107,14 +121,38 @@ class JobRunner:
             return None
         if not row:
             return None
+
         job_uuid = UUID(str(row["id"]))
+        persisted_opts = dict(row.get("options") or {}) if isinstance(row.get("options"), dict) else {}
+        requires_secret = bool(persisted_opts.pop("_needs_ephemeral_input", False))
+        secrets = self._queue.pop_job_secrets(job_uuid)
+        legacy_opts = self._queue.pop_job_options(job_uuid)
+
+        if requires_secret and not secrets and "password" not in legacy_opts:
+            await jobs.mark_failed(
+                job_uuid,
+                "The server restarted. Please try again.",
+                error_code=ErrorCode.JOB_INTERRUPTED,
+            )
+            return None
+
+        merged_opts = {**persisted_opts, **legacy_opts, **secrets}
+        raw_input_paths = row.get("input_paths")
+        input_paths = (
+            [str(p) for p in raw_input_paths]
+            if isinstance(raw_input_paths, list) and raw_input_paths
+            else [str(row["input_path"])]
+        )
+
         return QueuedJob(
             job_id=job_uuid,
             input_path=row["input_path"],
+            input_paths=input_paths,
             source_format=row["source_format"],
             target_format=row["target_format"],
             original_filename=row["original_filename"],
-            options=self._queue.pop_job_options(job_uuid),
+            size_bytes=int(row.get("size_bytes", 0)),
+            options=merged_opts,
             attempts=int(row.get("attempts", 1)),
             max_attempts=int(row.get("max_attempts", 3)),
         )
@@ -150,7 +188,9 @@ class JobRunner:
             await jobs.mark_failed(
                 job.job_id,
                 f"No converter available for {job.source_format} -> {job.target_format}.",
+                error_code=ErrorCode.UNSUPPORTED_FORMAT,
             )
+            job.options.clear()
             return
 
         metrics.increment_status("processing")
@@ -158,73 +198,100 @@ class JobRunner:
         started = time.perf_counter()
 
         attempt = 0
-        while True:
-            attempt += 1
-            try:
-                output_path = await asyncio.wait_for(
-                    self._execute_once(job, converter, storage),
-                    timeout=self._timeout_seconds,
-                )
-                await jobs.mark_done(job.job_id, output_path)
-                metrics.increment_status("done")
-                metrics.record_duration(time.perf_counter() - started)
-                logger.info("Job %s completed on attempt %d", job.job_id, attempt)
-                return
-            except asyncio.TimeoutError:
-                msg = f"Conversion timed out after {self._timeout_seconds}s."
-                logger.warning("Job %s timed out (attempt %d)", job.job_id, attempt)
-                await jobs.mark_failed(job.job_id, msg)
-                metrics.increment_status("failed")
-                metrics.record_duration(time.perf_counter() - started)
-                return
-            except (StorageError, ConversionError) as exc:
-                is_retryable = isinstance(exc, StorageError) or exc.retryable
-                if is_retryable and attempt <= self._max_retries:
-                    delay = self._retry_backoff_seconds * (2 ** (attempt - 1))
-                    logger.warning(
-                        "Retryable error on job %s (attempt %d/%d): %s",
-                        job.job_id,
-                        attempt,
-                        self._max_retries + 1,
-                        exc,
+        try:
+            while True:
+                attempt += 1
+                try:
+                    outcome = await asyncio.wait_for(
+                        self._execute_once(job, converter, storage),
+                        timeout=self._timeout_seconds,
                     )
-                    await asyncio.sleep(delay)
-                    continue
-                logger.error("Job %s failed permanently: %s", job.job_id, exc)
-                await jobs.mark_failed(job.job_id, str(exc))
-                metrics.increment_status("failed")
-                metrics.record_duration(time.perf_counter() - started)
-                return
-            except Exception as exc:
-                logger.exception("Job %s failed with unexpected error", job.job_id)
-                await jobs.mark_failed(job.job_id, f"Conversion failed: {exc}")
-                metrics.increment_status("failed")
-                metrics.record_duration(time.perf_counter() - started)
-                return
+                    await jobs.mark_done(
+                        job.job_id,
+                        outcome.output_path,
+                        outputs=outcome.outputs,
+                        warnings=outcome.warnings,
+                        original_size_bytes=outcome.original_size_bytes,
+                        output_size_bytes=outcome.output_size_bytes,
+                        output_filename=outcome.output_filename,
+                    )
+                    metrics.increment_status("done")
+                    metrics.record_duration(time.perf_counter() - started)
+                    logger.info("Job %s completed on attempt %d", job.job_id, attempt)
+                    return
+                except asyncio.TimeoutError:
+                    msg = f"Conversion timed out after {self._timeout_seconds}s."
+                    logger.warning("Job %s timed out (attempt %d)", job.job_id, attempt)
+                    await jobs.mark_failed(
+                        job.job_id, msg, error_code=ErrorCode.CONVERSION_TIMEOUT
+                    )
+                    metrics.increment_status("failed")
+                    metrics.record_duration(time.perf_counter() - started)
+                    return
+                except (StorageError, ConversionError) as exc:
+                    is_retryable = isinstance(exc, StorageError) or exc.retryable
+                    if is_retryable and attempt <= self._max_retries:
+                        delay = self._retry_backoff_seconds * (2 ** (attempt - 1))
+                        logger.warning(
+                            "Retryable error on job %s (attempt %d/%d): %s",
+                            job.job_id,
+                            attempt,
+                            self._max_retries + 1,
+                            exc,
+                        )
+                        await asyncio.sleep(delay)
+                        continue
+                    err_code, friendly = map_exception_to_error_code(str(exc))
+                    logger.error("Job %s failed permanently (%s): %s", job.job_id, err_code, friendly)
+                    await jobs.mark_failed(job.job_id, friendly, error_code=err_code)
+                    metrics.increment_status("failed")
+                    metrics.record_duration(time.perf_counter() - started)
+                    return
+                except Exception as exc:
+                    err_code, friendly = map_exception_to_error_code(str(exc))
+                    logger.exception("Job %s failed with unexpected error", job.job_id)
+                    await jobs.mark_failed(job.job_id, friendly, error_code=err_code)
+                    metrics.increment_status("failed")
+                    metrics.record_duration(time.perf_counter() - started)
+                    return
+        finally:
+            job.options.pop("password", None)
 
     async def _execute_once(
         self,
         job: QueuedJob,
-        converter,
+        converter: Any,
         storage: StorageService,
-    ) -> str:
-        """Download input, run converter in an isolated temp dir, and upload result."""
+    ) -> _RunOutcome:
+        """Download inputs sequentially, run converter, validate output sizes, and upload."""
+        settings = get_settings()
         async with job_temp_dir(str(job.job_id)) as tmp_dir:
-            input_file = tmp_dir / f"input.{job.source_format}"
+            ordered_remotes = list(job.input_paths) if job.input_paths else [job.input_path]
+            effective_options = dict(job.options)
+            raw_extra = effective_options.pop("extra_input_paths", None)
+            if isinstance(raw_extra, list):
+                for item in raw_extra:
+                    s = str(item).strip()
+                    if s and s not in ordered_remotes:
+                        ordered_remotes.append(s)
+
+            local_files: list[Path] = []
+            for idx, remote_path in enumerate(ordered_remotes):
+                ext = Path(remote_path).suffix.lower().lstrip(".") or job.source_format
+                local_path = tmp_dir / (
+                    f"input.{job.source_format}" if idx == 0 else f"input_{idx}.{ext}"
+                )
+                await storage.download_to_file(remote_path, local_path)
+                local_files.append(local_path)
+
+            input_file = local_files[0]
+            if len(local_files) > 1:
+                effective_options["extra_input_paths"] = [str(p) for p in local_files[1:]]
+                if job.source_format == "pdf" and job.target_format == "pdf":
+                    effective_options.setdefault("action", "merge")
+
             output_file = tmp_dir / f"output.{job.target_format}"
 
-            await storage.download_to_file(job.input_path, input_file)
-            effective_options = dict(job.options)
-            raw_extra = effective_options.get("extra_input_paths")
-            if isinstance(raw_extra, list) and raw_extra:
-                local_extras: list[str] = []
-                for idx, extra_remote in enumerate(raw_extra, start=1):
-                    extra_local = tmp_dir / f"extra_{idx}.{job.source_format}"
-                    await storage.download_to_file(str(extra_remote), extra_local)
-                    local_extras.append(str(extra_local))
-                effective_options["extra_input_paths"] = local_extras
-                effective_options.setdefault("action", "merge")
-            settings = get_settings()
             if job.source_format in _ZIP_FORMATS:
                 try:
                     validate_zip_safety(
@@ -239,29 +306,90 @@ class JobRunner:
             except MalwareDetectedError as exc:
                 raise ConversionError(str(exc), retryable=False) from exc
 
-            if self._use_subprocess:
-                result = await run_conversion_in_subprocess(
-                    input_path=input_file,
-                    output_path=output_file,
-                    source_format=job.source_format,
-                    target_format=job.target_format,
-                    options=effective_options,
-                    timeout_seconds=self._timeout_seconds,
-                    cpu_limit_seconds=settings.subprocess_cpu_limit_seconds,
-                    memory_limit_mb=settings.subprocess_memory_limit_mb,
-                )
-            else:
-                result = await converter.convert(input_file, output_file, effective_options)
+            try:
+                if self._use_subprocess:
+                    result: ConversionResult = await run_conversion_in_subprocess(
+                        input_path=input_file,
+                        output_path=output_file,
+                        source_format=job.source_format,
+                        target_format=job.target_format,
+                        options=effective_options,
+                        timeout_seconds=self._timeout_seconds,
+                        cpu_limit_seconds=settings.subprocess_cpu_limit_seconds,
+                        memory_limit_mb=settings.subprocess_memory_limit_mb,
+                    )
+                else:
+                    result = await converter.convert(input_file, output_file, effective_options)
+            finally:
+                effective_options.pop("password", None)
 
-            actual_output: Path = result.output_path
+            max_output_bytes = settings.max_file_size_mb * 1024 * 1024
+            stem = Path(job.original_filename).stem or "result"
+            prefix = _date_prefix_from_input(job.input_path)
+            action = str(effective_options.get("action", "")).lower()
+
+            # Multi-output handling with OUTPUT_ZIP_THRESHOLD
+            candidate_outputs = (
+                [p for p in result.output_paths if p.exists()]
+                if result.output_paths
+                else []
+            )
+            if len(candidate_outputs) > 1:
+                if len(candidate_outputs) > settings.output_zip_threshold:
+                    zip_path = tmp_dir / f"{stem}.zip"
+                    with zipfile.ZipFile(zip_path, "w", compression=zipfile.ZIP_DEFLATED) as zf:
+                        for f in candidate_outputs:
+                            zf.write(f, arcname=f.name)
+                    candidate_outputs = [zip_path]
+                else:
+                    uploaded_outputs: list[dict[str, Any]] = []
+                    total_out_bytes = 0
+                    for f in candidate_outputs:
+                        f_size = f.stat().st_size
+                        if f_size > max_output_bytes:
+                            raise ConversionError(
+                                f"Output '{f.name}' exceeds the {settings.max_file_size_mb} MB limit.",
+                                retryable=False,
+                            )
+                        remote = f"{prefix}/{job.job_id}/{f.name}"
+                        await storage.upload_from_file(remote, f)
+                        uploaded_outputs.append(
+                            {"name": f.name, "size_bytes": f_size, "path": remote}
+                        )
+                        total_out_bytes += f_size
+                    return _RunOutcome(
+                        output_path=uploaded_outputs[0]["path"],
+                        outputs=uploaded_outputs,
+                        warnings=[{"code": "best_effort", "message": w} for w in result.warnings],
+                        original_size_bytes=job.size_bytes,
+                        output_size_bytes=total_out_bytes,
+                        output_filename=uploaded_outputs[0]["name"],
+                    )
+
+            actual_output: Path = candidate_outputs[0] if candidate_outputs else result.output_path
             if not actual_output.exists():
                 raise ConversionError("Converter completed without producing an output file.")
 
-            stem = Path(job.original_filename).stem or "result"
-            prefix = _date_prefix_from_input(job.input_path)
-            remote_output_path = f"{prefix}/{job.job_id}/{stem}.{job.target_format}"
+            out_size = actual_output.stat().st_size
+            if out_size > max_output_bytes:
+                raise ConversionError(
+                    f"Output file exceeds the {settings.max_file_size_mb} MB limit.",
+                    retryable=False,
+                )
+
+            actual_ext = actual_output.suffix.lstrip(".") or job.target_format
+            out_name = "merged.pdf" if action == "merge" else f"{stem}.{actual_ext}"
+            remote_output_path = f"{prefix}/{job.job_id}/{out_name}"
             await storage.upload_from_file(remote_output_path, actual_output)
-            return remote_output_path
+
+            return _RunOutcome(
+                output_path=remote_output_path,
+                outputs=[{"name": out_name, "size_bytes": out_size, "path": remote_output_path}],
+                warnings=[{"code": "best_effort", "message": w} for w in result.warnings],
+                original_size_bytes=job.size_bytes,
+                output_size_bytes=out_size,
+                output_filename=out_name,
+            )
 
 
 def _date_prefix_from_input(input_path: str) -> str:
