@@ -26,10 +26,9 @@ REPO_ROOT = BACKEND_DIR.parent
 if str(BACKEND_DIR) not in sys.path:
     sys.path.insert(0, str(BACKEND_DIR))
 
-from app.converters.base import ConversionError  # noqa: E402
 from app.converters.office import _LIBREOFFICE_PAIRS  # noqa: E402
 from app.converters.pandoc_conv import _PANDOC_FORMAT_MAP  # noqa: E402
-from app.converters.registry import ConverterRegistry, build_default_registry  # noqa: E402
+from app.converters.registry import build_default_registry  # noqa: E402
 from app.core.config import get_settings  # noqa: E402
 
 
@@ -536,8 +535,15 @@ def write_matrix(rows: list[AuditRow], tools_info: dict[str, bool], out_path: Pa
     lines = [
         "# Convertly Backend Capability Matrix",
         "",
-        f"- Host tools detected: `soffice={tools_info['soffice']}`, `pandoc={tools_info['pandoc']}`, `ENABLE_AGPL_PDF_TOOLS={tools_info['agpl_pdf_tools']}`",
-        f"- Summary: **{working} Registered+Working**, **{broken} Registered+Broken**, **{skipped} skipped (tool missing locally)**, **{not_reg} Not registered**",
+        (
+            f"- Host tools detected: `soffice={tools_info['soffice']}`, "
+            f"`pandoc={tools_info['pandoc']}`, "
+            f"`ENABLE_AGPL_PDF_TOOLS={tools_info['agpl_pdf_tools']}`"
+        ),
+        (
+            f"- Summary: **{working} Registered+Working**, **{broken} Registered+Broken**, "
+            f"**{skipped} skipped (tool missing locally)**, **{not_reg} Not registered**"
+        ),
         "",
         "| Item | Status | Converter | Time (ms) | Peak (MB) | Notes |",
         "|---|---|---|---:|---:|---|",
@@ -545,17 +551,33 @@ def write_matrix(rows: list[AuditRow], tools_info: dict[str, bool], out_path: Pa
     for r in rows:
         notes = r.notes.replace("|", "\\|").replace("\n", " ")
         lines.append(
-            f"| `{r.item}` | {r.status} | `{r.converter}` | {r.time_ms:.1f} | {r.peak_mb:.2f} | {notes} |"
+            f"| `{r.item}` | {r.status} | `{r.converter}` | "
+            f"{r.time_ms:.1f} | {r.peak_mb:.2f} | {notes} |"
         )
 
     lines.extend(
         [
             "",
             "## Gap & Free-Tier Feasibility Notes (512 MB Render Free Tier)",
-            "- **HTML → PDF**: Feasible via LibreOffice Writer/Web (`(\"html\", \"pdf\")` added to `_LIBREOFFICE_PAIRS` in Step 8) or existing Pandoc/HTML path without adding LaTeX.",
-            "- **EPUB → PDF**: Not feasible cleanly on 512 MB free tier without a heavy LaTeX/WeasyPrint engine; keep unregistered unless an engine is explicitly approved.",
-            "- **PDF → JPG/PNG & PDF → DOCX**: Implemented in `PdfToolkitConverter`; gated behind `ENABLE_AGPL_PDF_TOOLS=true` (PyMuPDF + `pdf2docx`).",
-            "- **LibreOffice & Pandoc pairs**: Marked `skipped (tool missing locally)` on Windows; re-run `scripts/coverage_check.py` inside the Docker container to verify.",
+            (
+                "- **HTML → PDF**: Feasible via LibreOffice Writer/Web "
+                '(`("html", "pdf")` added to `_LIBREOFFICE_PAIRS` in Step 8) '
+                "or existing Pandoc/HTML path without adding LaTeX."
+            ),
+            (
+                "- **EPUB → PDF**: Not feasible cleanly on 512 MB free tier without "
+                "a heavy LaTeX/WeasyPrint engine; keep unregistered unless an engine "
+                "is explicitly approved."
+            ),
+            (
+                "- **PDF → JPG/PNG & PDF → DOCX**: Implemented in `PdfToolkitConverter`; "
+                "gated behind `ENABLE_AGPL_PDF_TOOLS=true` (PyMuPDF + `pdf2docx`)."
+            ),
+            (
+                "- **LibreOffice & Pandoc pairs**: Marked "
+                "`skipped (tool missing locally)` on Windows; re-run "
+                "`scripts/coverage_check.py` inside the Docker container to verify."
+            ),
         ]
     )
     out_path.write_text("\n".join(lines) + "\n", encoding="utf-8")

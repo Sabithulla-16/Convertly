@@ -3,8 +3,15 @@ name: Backend CI
 on:
   push:
     branches: [main]
+    paths:
+      - "backend/**"
+      - ".github/workflows/ci.yml"
   pull_request:
     branches: [main]
+    paths:
+      - "backend/**"
+      - ".github/workflows/ci.yml"
+  workflow_dispatch:
 
 jobs:
   lint-and-test:
@@ -20,20 +27,16 @@ jobs:
         uses: actions/setup-python@v5
         with:
           python-version: "3.11"
+          cache: "pip"
+          cache-dependency-path: backend/requirements-dev.txt
 
-      - name: Create venv and install dependencies
+      - name: Install dependencies
         run: |
-          python -m venv venv
-          source venv/bin/activate
           python -m pip install --upgrade pip
           pip install -r requirements-dev.txt
 
       - name: Lint with ruff
-        run: |
-          source venv/bin/activate
-          ruff check app tests scripts
+        run: ruff check app tests scripts
 
       - name: Run pytest suite
-        run: |
-          source venv/bin/activate
-          pytest -v
+        run: pytest -v

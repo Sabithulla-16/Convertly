@@ -177,7 +177,9 @@ async def create_job(
             status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
             detail={
                 "code": ErrorCode.TOTAL_SIZE_EXCEEDED,
-                "message": f"Total size exceeds the {settings.max_total_mb_per_job} MB per-job limit.",
+                "message": (
+                    f"Total size exceeds the {settings.max_total_mb_per_job} MB per-job limit."
+                ),
                 "field": "size_bytes",
             },
         )

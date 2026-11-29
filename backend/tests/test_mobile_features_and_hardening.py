@@ -1,4 +1,4 @@
-"""Comprehensive tests for multi-input, multi-output, secrets redaction, operations, and coverage drift."""
+"""Comprehensive tests for multi-input, multi-output, secrets redaction, and operations."""
 
 from __future__ import annotations
 
@@ -299,7 +299,12 @@ async def test_multi_output_zip_threshold_and_individual_files() -> None:
         def supported_pairs(self) -> set[tuple[str, str]]:
             return {("pdf", "png")}
 
-        async def convert(self, input_path: Path, output_path: Path, options=None) -> ConversionResult:
+        async def convert(
+            self,
+            input_path: Path,
+            output_path: Path,
+            options: dict[str, Any] | None = None,
+        ) -> ConversionResult:
             paths = []
             for i in range(1, self._count + 1):
                 p = output_path.parent / f"page_{i}.png"
@@ -391,22 +396,22 @@ async def test_cleanup_deletes_multi_inputs_and_multi_outputs() -> None:
         def __init__(self, rows: list[dict[str, Any]]) -> None:
             self._rows = rows
 
-        def select(self, *_: Any) -> "_FakeTable":
+        def select(self, *_: Any) -> _FakeTable:
             return self
 
-        def neq(self, *_: Any) -> "_FakeTable":
+        def neq(self, *_: Any) -> _FakeTable:
             return self
 
-        def lte(self, *_: Any) -> "_FakeTable":
+        def lte(self, *_: Any) -> _FakeTable:
             return self
 
-        def limit(self, *_: Any) -> "_FakeTable":
+        def limit(self, *_: Any) -> _FakeTable:
             return self
 
-        def update(self, *_: Any) -> "_FakeTable":
+        def update(self, *_: Any) -> _FakeTable:
             return self
 
-        def in_(self, *_: Any) -> "_FakeTable":
+        def in_(self, *_: Any) -> _FakeTable:
             return self
 
         def execute(self) -> _FakeResp:

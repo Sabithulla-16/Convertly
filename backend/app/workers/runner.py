@@ -123,7 +123,8 @@ class JobRunner:
             return None
 
         job_uuid = UUID(str(row["id"]))
-        persisted_opts = dict(row.get("options") or {}) if isinstance(row.get("options"), dict) else {}
+        raw_opts = row.get("options")
+        persisted_opts = dict(raw_opts or {}) if isinstance(raw_opts, dict) else {}
         requires_secret = bool(persisted_opts.pop("_needs_ephemeral_input", False))
         secrets = self._queue.pop_job_secrets(job_uuid)
         legacy_opts = self._queue.pop_job_options(job_uuid)
@@ -242,7 +243,12 @@ class JobRunner:
                         await asyncio.sleep(delay)
                         continue
                     err_code, friendly = map_exception_to_error_code(str(exc))
-                    logger.error("Job %s failed permanently (%s): %s", job.job_id, err_code, friendly)
+                    logger.error(
+                        "Job %s failed permanently (%s): %s",
+                        job.job_id,
+                        err_code,
+                        friendly,
+                    )
                     await jobs.mark_failed(job.job_id, friendly, error_code=err_code)
                     metrics.increment_status("failed")
                     metrics.record_duration(time.perf_counter() - started)
@@ -348,7 +354,8 @@ class JobRunner:
                         f_size = f.stat().st_size
                         if f_size > max_output_bytes:
                             raise ConversionError(
-                                f"Output '{f.name}' exceeds the {settings.max_file_size_mb} MB limit.",
+                                f"Output '{f.name}' exceeds the "
+                                f"{settings.max_file_size_mb} MB limit.",
                                 retryable=False,
                             )
                         remote = f"{prefix}/{job.job_id}/{f.name}"

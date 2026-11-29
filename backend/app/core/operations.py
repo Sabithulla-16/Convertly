@@ -509,7 +509,12 @@ def map_exception_to_error_code(message: str) -> tuple[str, str]:
         return ErrorCode.CONVERSION_TIMEOUT, message
     if "memory" in lower or "oom" in lower or "exceeded memory" in lower:
         return ErrorCode.OUT_OF_MEMORY, message
-    if "corrupt" in lower or "damaged" in lower or "unrecognized" in lower or "failed to parse" in lower:
+    if (
+        "corrupt" in lower
+        or "damaged" in lower
+        or "unrecognized" in lower
+        or "failed to parse" in lower
+    ):
         return ErrorCode.CORRUPT_FILE, message
     if "exceeds" in lower and ("limit" in lower or "size" in lower or "mb" in lower):
         return ErrorCode.FILE_TOO_LARGE, message
