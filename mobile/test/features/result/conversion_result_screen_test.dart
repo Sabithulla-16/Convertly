@@ -2,6 +2,7 @@ import 'package:convertly_mobile/core/errors/app_error.dart';
 import 'package:convertly_mobile/core/providers/app_providers.dart';
 import 'package:convertly_mobile/core/services/download_io_helper.dart';
 import 'package:convertly_mobile/core/services/download_service.dart';
+import 'package:convertly_mobile/core/services/file_saver.dart';
 import 'package:convertly_mobile/core/theme/app_theme.dart';
 import 'package:convertly_mobile/domain/models/conversion_job.dart';
 import 'package:convertly_mobile/features/result/presentation/conversion_result_screen.dart';
@@ -19,9 +20,10 @@ class _FakeDownloadService implements DownloadService {
   bool shared = false;
 
   @override
-  Future<String> downloadFile({
+  Future<SavedFile> downloadFile({
     required String url,
     required String filename,
+    String? mimeType,
     DownloadProgressCallback? onProgress,
     CancelToken? cancelToken,
   }) async {
@@ -33,19 +35,21 @@ class _FakeDownloadService implements DownloadService {
     }
     onProgress?.call(50, 100);
     onProgress?.call(100, 100);
-    return '/tmp/$filename';
+    return SavedFile(
+      displayLocation: 'Downloads/Convertly',
+      uri: 'content://media/external/downloads/42',
+      name: filename,
+      sizeBytes: 100,
+    );
   }
 
   @override
-  Future<void> openFile(String filePath) async {
+  Future<void> openFile(SavedFile savedFile, {String? mimeType}) async {
     opened = true;
   }
 
   @override
-  Future<void> shareFile({
-    required String filePath,
-    required String filename,
-  }) async {
+  Future<void> shareFile(SavedFile savedFile, {String? mimeType}) async {
     shared = true;
   }
 }
@@ -118,6 +122,7 @@ void main() {
         await tester.tap(find.text('Download File'));
         await tester.pumpAndSettle();
 
+        expect(find.text('Saved to Downloads/Convertly'), findsOneWidget);
         expect(find.text('Open File'), findsOneWidget);
         await tester.tap(find.text('Open File'));
         await tester.pump();

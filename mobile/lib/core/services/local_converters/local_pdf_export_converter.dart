@@ -5,86 +5,199 @@ import 'dart:typed_data';
 import 'package:archive/archive.dart';
 import 'package:convertly_mobile/core/errors/app_error.dart';
 import 'package:convertly_mobile/core/services/local_engine.dart';
+import 'package:convertly_mobile/core/utils/page_range_parser.dart';
 import 'package:image/image.dart' as img;
 import 'package:pdfrx/pdfrx.dart';
 
+/// Callback that renders a 1-based PDF page into raw RGBA/BGRA pixels.
+typedef PdfPageImageRenderer =
+    Future<img.Image?> Function(int pageNumber, int dpi);
+
 /// On-device PDF export converters:
-/// - `pdf -> jpg` / `pdf -> png` (rendered page-by-page into a ZIP archive)
+/// - `pdf -> jpg` / `pdf -> png` (single image for 1 page, ZIP for multiple pages)
 /// - `pdf -> txt` (text extraction via PDFium with pure-Dart stream fallback)
 abstract final class LocalPdfExportConverter {
+  static const int defaultMaxPages = 50;
+
+  /// Resolves which 1-based pages to render based on `page_mode` and `pages`,
+  /// enforcing [maxPages] and throwing [ValidationError] on invalid input.
+  static List<int> resolveSelectedPages({
+    required int totalPages,
+    required Map<String, dynamic> options,
+    int maxPages = defaultMaxPages,
+  }) {
+    final mode = options['page_mode']?.toString() ?? 'all';
+    final rawPages = options['pages']?.toString().trim() ?? '';
+    final List<int> selected;
+    if (mode == 'range' || (mode != 'all' && rawPages.isNotEmpty)) {
+      try {
+        selected = PageRangeParser.parse(rawPages, totalPages: totalPages);
+      } on FormatException catch (e) {
+        throw ValidationError(
+          friendlyMessage: e.message,
+          nextAction: 'Enter pages like 1-3, 5.',
+        );
+      }
+    } else if (rawPages.isNotEmpty) {
+      try {
+        selected = PageRangeParser.parse(rawPages, totalPages: totalPages);
+      } on FormatException catch (e) {
+        throw ValidationError(
+          friendlyMessage: e.message,
+          nextAction: 'Enter pages like 1-3, 5.',
+        );
+      }
+    } else {
+      selected = List<int>.generate(totalPages, (i) => i + 1);
+    }
+
+    if (selected.length > maxPages) {
+      throw ValidationError(
+        friendlyMessage:
+            'You can convert up to $maxPages pages at once (selected ${selected.length}).',
+        nextAction: 'Select a smaller page range.',
+      );
+    }
+    return selected;
+  }
+
   static Future<LocalIsolateCompleted> pdfToImages(
     LocalIsolateRequest request,
     void Function(int currentItem, int totalItems, double fraction) onProgress,
   ) async {
-    final dpi = ((request.options['dpi'] as num?)?.toInt() ?? 150).clamp(
-      36,
-      300,
-    );
-    final targetExt = request.targetFormat.toLowerCase() == 'png'
-        ? 'png'
-        : 'jpg';
-
-    final doc = await PdfDocument.openFile(request.inputPaths.first);
+    final PdfDocument doc;
     try {
-      final pageCount = doc.pages.length;
-      if (pageCount > request.maxPages) {
-        throw ValidationError(
-          friendlyMessage:
-              'PDF has $pageCount pages, which exceeds the ${request.maxPages}-page limit.',
-          nextAction: 'Split the PDF into smaller parts first.',
-        );
+      doc = await PdfDocument.openFile(request.inputPaths.first);
+    } on PdfPasswordException {
+      throw const PdfPasswordError();
+    } on Object catch (e) {
+      if (e.toString().toLowerCase().contains('password')) {
+        throw const PdfPasswordError();
       }
+      throw const LocalUnreadableFileError();
+    }
 
-      final archive = Archive();
-      for (var i = 0; i < pageCount; i++) {
-        onProgress(i, pageCount, i / pageCount);
-        final page = doc.pages[i];
-        final scale = dpi / 72.0;
-        final width = (page.width * scale).round().clamp(1, 8000);
-        final height = (page.height * scale).round().clamp(1, 8000);
-        final rendered = await page.render(
-          fullWidth: width.toDouble(),
-          fullHeight: height.toDouble(),
-        );
-        if (rendered == null) continue;
-        try {
-          final image = img.Image.fromBytes(
-            width: rendered.width,
-            height: rendered.height,
-            bytes: rendered.pixels.buffer,
-            numChannels: 4,
-            order: img.ChannelOrder.bgra,
+    try {
+      return await pdfToImagesFromPageCount(
+        totalPages: doc.pages.length,
+        request: request,
+        onProgress: onProgress,
+        renderPage: (pageNumber, dpi) async {
+          final page = doc.pages[pageNumber - 1];
+          final scale = dpi / 72.0;
+          final width = (page.width * scale).round().clamp(1, 8000);
+          final height = (page.height * scale).round().clamp(1, 8000);
+          final rendered = await page.render(
+            fullWidth: width.toDouble(),
+            fullHeight: height.toDouble(),
           );
-          final encoded = targetExt == 'png'
-              ? img.encodePng(image)
-              : img.encodeJpg(image, quality: 88);
-          final name = 'page_${(i + 1).toString().padLeft(3, '0')}.$targetExt';
-          archive.addFile(ArchiveFile(name, encoded.length, encoded));
-        } finally {
-          rendered.dispose();
-        }
-        onProgress(i + 1, pageCount, (i + 1) / pageCount);
-      }
-
-      final zipBytes = ZipEncoder().encode(archive);
-      if (zipBytes == null) {
-        throw const JobFailedError(
-          friendlyMessage: 'Could not package rendered pages into a ZIP file.',
-          nextAction: 'Try again with a different PDF.',
-        );
-      }
-
-      final outFile = File(request.outputPath);
-      await outFile.writeAsBytes(zipBytes, flush: true);
-      onProgress(pageCount, pageCount, 1);
-
-      return LocalIsolateCompleted(
-        outputPath: outFile.path,
-        outputSizeBytes: zipBytes.length,
+          if (rendered == null) return null;
+          try {
+            return img.Image.fromBytes(
+              width: rendered.width,
+              height: rendered.height,
+              bytes: rendered.pixels.buffer,
+              numChannels: 4,
+              order: img.ChannelOrder.bgra,
+            );
+          } finally {
+            rendered.dispose();
+          }
+        },
       );
     } finally {
       await doc.dispose();
     }
+  }
+
+  /// Renders selected pages one at a time using [renderPage]; outputs a single
+  /// image when 1 page is selected, or a ZIP archive when multiple pages are selected.
+  static Future<LocalIsolateCompleted> pdfToImagesFromPageCount({
+    required int totalPages,
+    required LocalIsolateRequest request,
+    required void Function(int currentItem, int totalItems, double fraction)
+    onProgress,
+    required PdfPageImageRenderer renderPage,
+  }) async {
+    final dpi = ((request.options['dpi'] as num?)?.toInt() ?? 150).clamp(
+      72,
+      300,
+    );
+    final quality = ((request.options['quality'] as num?)?.toInt() ?? 85).clamp(
+      1,
+      100,
+    );
+    final targetExt = request.targetFormat.toLowerCase() == 'png'
+        ? 'png'
+        : 'jpg';
+    final effectiveCap = request.maxPages > 0
+        ? request.maxPages
+        : defaultMaxPages;
+
+    final selectedPages = resolveSelectedPages(
+      totalPages: totalPages,
+      options: request.options,
+      maxPages: effectiveCap,
+    );
+
+    if (selectedPages.length == 1) {
+      final pageNum = selectedPages.first;
+      onProgress(0, 1, 0.1);
+      final image = await renderPage(pageNum, dpi);
+      if (image == null) {
+        throw const JobFailedError(
+          friendlyMessage: 'Could not render the selected PDF page.',
+          nextAction: 'Try again with a different PDF.',
+        );
+      }
+      final encoded = targetExt == 'png'
+          ? img.encodePng(image)
+          : img.encodeJpg(image, quality: quality);
+
+      final singleOutPath = request.outputPath.toLowerCase().endsWith('.zip')
+          ? '${request.outputPath.substring(0, request.outputPath.length - 4)}.$targetExt'
+          : request.outputPath;
+      final outFile = File(singleOutPath);
+      await outFile.writeAsBytes(encoded, flush: true);
+      onProgress(1, 1, 1);
+
+      return LocalIsolateCompleted(
+        outputPath: outFile.path,
+        outputSizeBytes: encoded.length,
+      );
+    }
+
+    final archive = Archive();
+    final total = selectedPages.length;
+    for (var i = 0; i < total; i++) {
+      final pageNum = selectedPages[i];
+      onProgress(i, total, i / total);
+      final image = await renderPage(pageNum, dpi);
+      if (image == null) continue;
+      final encoded = targetExt == 'png'
+          ? img.encodePng(image)
+          : img.encodeJpg(image, quality: quality);
+      final name = 'page_${pageNum.toString().padLeft(3, '0')}.$targetExt';
+      archive.addFile(ArchiveFile(name, encoded.length, encoded));
+      onProgress(i + 1, total, (i + 1) / total);
+    }
+
+    final zipBytes = ZipEncoder().encode(archive);
+    if (zipBytes == null) {
+      throw const JobFailedError(
+        friendlyMessage: 'Could not package rendered pages into a ZIP file.',
+        nextAction: 'Try again with a different PDF.',
+      );
+    }
+
+    final outFile = File(request.outputPath);
+    await outFile.writeAsBytes(zipBytes, flush: true);
+    onProgress(total, total, 1);
+
+    return LocalIsolateCompleted(
+      outputPath: outFile.path,
+      outputSizeBytes: zipBytes.length,
+    );
   }
 
   static Future<LocalIsolateCompleted> pdfToTxt(

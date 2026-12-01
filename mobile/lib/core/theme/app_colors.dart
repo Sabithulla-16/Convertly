@@ -24,6 +24,8 @@ class AppColors extends ThemeExtension<AppColors> {
     required this.info,
     required this.infoContainer,
     required this.onInfoContainer,
+    required this.success,
+    required this.cameraScrim,
   });
 
   final Color primary;
@@ -46,6 +48,8 @@ class AppColors extends ThemeExtension<AppColors> {
   final Color info;
   final Color infoContainer;
   final Color onInfoContainer;
+  final Color success;
+  final Color cameraScrim;
 
   static const AppColors light = AppColors(
     primary: Color(0xFF059669),
@@ -68,6 +72,8 @@ class AppColors extends ThemeExtension<AppColors> {
     info: Color(0xFF0369A1),
     infoContainer: Color(0xFFE0F2FE),
     onInfoContainer: Color(0xFF0C4A6E),
+    success: Color(0xFF16A34A),
+    cameraScrim: Color(0x99000000),
   );
 
   static const AppColors dark = AppColors(
@@ -91,6 +97,8 @@ class AppColors extends ThemeExtension<AppColors> {
     info: Color(0xFF38BDF8),
     infoContainer: Color(0xFF0D3349),
     onInfoContainer: Color(0xFFE0F2FE),
+    success: Color(0xFF22C55E),
+    cameraScrim: Color(0x99000000),
   );
 
   @override
@@ -115,6 +123,8 @@ class AppColors extends ThemeExtension<AppColors> {
     Color? info,
     Color? infoContainer,
     Color? onInfoContainer,
+    Color? success,
+    Color? cameraScrim,
   }) {
     return AppColors(
       primary: primary ?? this.primary,
@@ -137,6 +147,8 @@ class AppColors extends ThemeExtension<AppColors> {
       info: info ?? this.info,
       infoContainer: infoContainer ?? this.infoContainer,
       onInfoContainer: onInfoContainer ?? this.onInfoContainer,
+      success: success ?? this.success,
+      cameraScrim: cameraScrim ?? this.cameraScrim,
     );
   }
 
@@ -182,6 +194,8 @@ class AppColors extends ThemeExtension<AppColors> {
       onInfoContainer:
           Color.lerp(onInfoContainer, other.onInfoContainer, t) ??
           onInfoContainer,
+      success: Color.lerp(success, other.success, t) ?? success,
+      cameraScrim: Color.lerp(cameraScrim, other.cameraScrim, t) ?? cameraScrim,
     );
   }
 }

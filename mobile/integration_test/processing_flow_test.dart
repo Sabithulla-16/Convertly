@@ -5,6 +5,7 @@ import 'package:convertly_mobile/core/providers/app_providers.dart';
 import 'package:convertly_mobile/core/services/download_io_helper.dart';
 import 'package:convertly_mobile/core/services/download_service.dart';
 import 'package:convertly_mobile/core/services/file_picker_service.dart';
+import 'package:convertly_mobile/core/services/file_saver.dart';
 import 'package:convertly_mobile/core/services/formats_state_provider.dart';
 import 'package:convertly_mobile/core/services/server_status_service.dart';
 import 'package:convertly_mobile/data/repositories/fake_repositories.dart';
@@ -18,24 +19,27 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 class _FakeIntegrationDownloader implements DownloadService {
   @override
-  Future<String> downloadFile({
+  Future<SavedFile> downloadFile({
     required String url,
     required String filename,
+    String? mimeType,
     DownloadProgressCallback? onProgress,
     CancelToken? cancelToken,
   }) async {
     onProgress?.call(100, 100);
-    return '/tmp/$filename';
+    return SavedFile(
+      displayLocation: 'Downloads/Convertly',
+      uri: 'content://media/external/downloads/1',
+      name: filename,
+      sizeBytes: 100,
+    );
   }
 
   @override
-  Future<void> openFile(String filePath) async {}
+  Future<void> openFile(SavedFile savedFile, {String? mimeType}) async {}
 
   @override
-  Future<void> shareFile({
-    required String filePath,
-    required String filename,
-  }) async {}
+  Future<void> shareFile(SavedFile savedFile, {String? mimeType}) async {}
 }
 
 class _ProcessingIntegrationPicker implements FilePickerService {

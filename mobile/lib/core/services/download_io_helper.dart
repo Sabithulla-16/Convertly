@@ -1,53 +1,62 @@
 import 'dart:io';
 
+import 'package:convertly_mobile/core/services/file_saver.dart';
 import 'package:dio/dio.dart';
-import 'package:open_filex/open_filex.dart';
-import 'package:path_provider/path_provider.dart';
-import 'package:share_plus/share_plus.dart';
 
 typedef DownloadProgressCallback =
     void Function(int receivedBytes, int totalBytes);
 
-Future<String> downloadToDevice({
+Future<SavedFile> downloadToDevice({
   required Dio dio,
+  required FileSaver fileSaver,
   required String url,
   required String filename,
+  String? mimeType,
   DownloadProgressCallback? onProgress,
   CancelToken? cancelToken,
 }) async {
-  Directory? targetDir;
-  if (Platform.isAndroid ||
-      Platform.isWindows ||
-      Platform.isLinux ||
-      Platform.isMacOS) {
-    targetDir = await getDownloadsDirectory();
+  final tempDir = await Directory.systemTemp.createTemp('convertly_dl_');
+  final safeTempName = DeviceFileSaver.sanitizeFileName(filename);
+  final tempPath = '${tempDir.path}${Platform.pathSeparator}$safeTempName';
+
+  try {
+    await dio.download(
+      url,
+      tempPath,
+      cancelToken: cancelToken,
+      onReceiveProgress: onProgress,
+    );
+
+    final effectiveMime =
+        mimeType ?? DeviceFileSaver.mimeTypeForFilename(safeTempName);
+    return await fileSaver.saveFile(
+      tempFilePath: tempPath,
+      displayName: safeTempName,
+      mimeType: effectiveMime,
+    );
+  } finally {
+    try {
+      if (tempDir.existsSync()) {
+        await tempDir.delete(recursive: true);
+      }
+    } on Object {
+      // Best-effort cleanup of temp download directory.
+    }
   }
-  targetDir ??= await getApplicationDocumentsDirectory();
-
-  final sanitized = filename.replaceAll(RegExp(r'[/\\]'), '_');
-  final filePath = '${targetDir.path}${Platform.pathSeparator}$sanitized';
-
-  await dio.download(
-    url,
-    filePath,
-    cancelToken: cancelToken,
-    onReceiveProgress: onProgress,
-  );
-  return filePath;
 }
 
-Future<void> openLocalFile(String filePath) async {
-  await OpenFilex.open(filePath);
+Future<void> openLocalFile({
+  required FileSaver fileSaver,
+  required SavedFile savedFile,
+  String? mimeType,
+}) {
+  return fileSaver.openFile(savedFile, mimeType: mimeType);
 }
 
 Future<void> shareLocalFile({
-  required String filePath,
-  required String filename,
-}) async {
-  await SharePlus.instance.share(
-    ShareParams(
-      files: [XFile(filePath, name: filename)],
-      text: 'Converted with Convertly: $filename',
-    ),
-  );
+  required FileSaver fileSaver,
+  required SavedFile savedFile,
+  String? mimeType,
+}) {
+  return fileSaver.shareFile(savedFile, mimeType: mimeType);
 }

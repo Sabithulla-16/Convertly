@@ -251,9 +251,10 @@ This screen appears only after conversion succeeds.
    - Completed status.
    - Source-to-target conversion summary.
 
-4. **Download Button**
-   - Download File.
-   - Uses the signed download URL returned by the backend.
+4. **Download & Save Location**
+   - Download File (for remote jobs; local jobs save automatically).
+   - Uses the signed download URL returned by the backend and saves via the shared `FileSaver` into the `Convertly` folder (`Download/Convertly` on Android, `Documents/Convertly` on iOS).
+   - Shows the saved location using the existing text style: `"Saved to Downloads/Convertly"` on Android, `"Saved in Files > Convertly"` on iOS.
 
 5. **Share Button**
    - Opens the native mobile sharing interface when implemented.
@@ -582,3 +583,17 @@ The three most important design principles are:
 - **Backend accuracy:** Every visible conversion option and processing state should correspond to an actual supported backend capability.
 
 This gives you a clear UI blueprint for implementing the complete Convertly mobile application.
+
+
+---
+
+# 6. Document Scanner (Offline On-Device Flow)
+
+- **Entry points:** `Scan` bottom navigation tab (`Home`, `Tools`, `Scan`, `Settings`), "Document Scanner" tile in Home Quick Tools, and "Document Scanner" card in Tools (always available offline, never locked), all opening `ScannerHomeScreen` (`/scan`).
+- **Screens & Flow:**
+  0. `ScannerHomeScreen` (`/scan`): `BrandMark` + `Convertly` AppBar, bold `Document Scanner` header (`headlineLarge`), primary `Scan with Camera` and `Upload from Gallery` buttons, plus local `Recent scans` list (stored on device only, up to 30 items, Open / Share / Remove).
+  1. `ScannerCameraScreen` (`/scanner`): Plain camera preview (no live detection overlay or auto-capture), flash toggle (`Auto`/`On`/`Off`), centered capture button, gallery multi-import, bottom thumbnail strip of revisioned edited page thumbnails (tap to edit, `X` to remove), and `Continue` to Review Scans. OpenCV (`opencv_dart`) edge detection runs on each captured/imported photo before opening Crop & Edit.
+  2. `ScannerCropScreen` (`/scanner/crop/:pageId`): Four draggable corner handles with circular `RawMagnifier` loupe (`2.8x`, 108 dp, crosshair center, top-edge flip), Reset to Auto Crop, Full Image, Rotate, 10 pixel-accurate filters (`Original`, `Auto Enhance`, `Magic Color`, `Remove Shadows`, `Sharpen`, `Whiteboard`, `Receipt`, `Warm`, `B&W`, `Grayscale`) with lazily-cached thumbnails invalidated on crop/rotation, live GPU `ColorFilter.matrix` Brightness & Contrast sliders + coalescing isolate quality pass, Apply to This Page / Apply to All Pages / Save Changes (returns to Camera or advances gallery import queue `Photo X of Y`).
+  3. `ScannerReviewScreen` (`/scanner/review`): Revisioned edited page preview (`editedPreviewPath`), horizontal thumbnail strip with reorder & delete, Add Page, Retake, Edit Page, Continue.
+  4. `ScannerExportScreen` (`/scanner/export`): Editable document name (`Scan YYYY-MM-DD`), PDF / JPG / PNG format cards, Quality (Small / Balanced / High), PDF Page Size (Auto / A4 / Letter), debounced isolate size estimate, Save Document (streaming single-page PDFs + `LocalPdfOpsConverter.merge` for multi-page PDFs via shared `FileSaver` into `Convertly`), and throttled progress UI.
+  5. `ScannerSuccessScreen` (`/scanner/success`): "Document Saved", file details & location, Share Document, Open Document, and Scan Another Document.

@@ -1,9 +1,11 @@
 import 'dart:async';
+import 'dart:io';
 
 import 'package:convertly_mobile/core/constants/app_radius.dart';
 import 'package:convertly_mobile/core/constants/app_spacing.dart';
 import 'package:convertly_mobile/core/errors/app_error.dart';
 import 'package:convertly_mobile/core/providers/app_providers.dart';
+import 'package:convertly_mobile/core/services/file_saver.dart';
 import 'package:convertly_mobile/core/theme/app_colors.dart';
 import 'package:convertly_mobile/core/theme/app_typography.dart';
 import 'package:convertly_mobile/core/utils/file_format_utils.dart';
@@ -38,7 +40,7 @@ class _ConversionResultScreenState
   Duration _remaining = Duration.zero;
   bool _isDownloading = false;
   double? _downloadProgress;
-  String? _downloadedPath;
+  SavedFile? _savedFile;
   int? _downloadedBytes;
   String? _downloadError;
 
@@ -47,13 +49,62 @@ class _ConversionResultScreenState
   @override
   void initState() {
     super.initState();
-    if (_isLocalJob) {
-      _downloadedPath = widget.job?.outputPath;
-      _downloadedBytes = widget.job?.sizeBytes;
+    final job = widget.job;
+    if (_isLocalJob && job != null) {
+      _downloadedBytes = job.sizeBytes;
+      final outputPath = job.outputPath;
+      if (outputPath != null &&
+          outputPath.isNotEmpty &&
+          !File(outputPath).existsSync()) {
+        _savedFile = SavedFile(
+          displayLocation: Platform.isIOS
+              ? 'Files > Convertly'
+              : 'Downloads/Convertly',
+          uri: outputPath,
+          name: _convertedFilename(job),
+          sizeBytes: job.sizeBytes,
+        );
+      } else {
+        unawaited(_saveLocalOutput(job));
+      }
     } else {
       _updateRemaining();
       _expiryTimer = Timer.periodic(const Duration(seconds: 30), (_) {
         if (mounted) _updateRemaining();
+      });
+    }
+  }
+
+  Future<void> _saveLocalOutput(ConversionJob job) async {
+    final outputPath = job.outputPath;
+    if (outputPath == null || outputPath.isEmpty) return;
+    if (!File(outputPath).existsSync()) return;
+
+    final outputName = _convertedFilename(job);
+    final mimeType = DeviceFileSaver.mimeTypeForFilename(outputName);
+    try {
+      final saved = await ref
+          .read(fileSaverProvider)
+          .saveFile(
+            tempFilePath: outputPath,
+            displayName: outputName,
+            mimeType: mimeType,
+          );
+      if (!mounted) return;
+      setState(() {
+        _savedFile = saved;
+        _downloadedBytes = saved.sizeBytes;
+        _downloadError = null;
+      });
+    } on AppError catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _downloadError = '${e.friendlyMessage} ${e.nextAction}';
+      });
+    } on Object {
+      if (!mounted) return;
+      setState(() {
+        _downloadError = 'Could not save the converted file. Please try again.';
       });
     }
   }
@@ -93,7 +144,12 @@ class _ConversionResultScreenState
             job.originalFilename.length - ext.length - 1,
           )
         : job.originalFilename;
-    return '$stem.${job.targetFormat}';
+    final outExt =
+        job.outputPath != null &&
+            job.outputPath!.toLowerCase().endsWith('.zip')
+        ? 'zip'
+        : job.targetFormat;
+    return '$stem.$outExt';
   }
 
   String _formatExpiry(Duration remaining) {
@@ -106,8 +162,12 @@ class _ConversionResultScreenState
     return 'Deleted in ${minutes}m';
   }
 
-  Future<String?> _downloadFile(ConversionJob job) async {
-    if (_isDownloading || _isExpired) return _downloadedPath;
+  Future<SavedFile?> _downloadFile(ConversionJob job) async {
+    if (_isDownloading || _isExpired) return _savedFile;
+    if (_isLocalJob) {
+      await _saveLocalOutput(job);
+      return _savedFile;
+    }
     final url = job.downloadUrl;
     if (url == null || url.isEmpty) return null;
 
@@ -120,13 +180,17 @@ class _ConversionResultScreenState
     final haptics = ref.read(hapticsEnabledProvider);
     unawaited(HapticsHelper.light(enabled: haptics));
 
+    final outputName = _convertedFilename(job);
+    final mimeType = DeviceFileSaver.mimeTypeForFilename(outputName);
+
     int? measuredBytes;
     try {
-      final path = await ref
+      final saved = await ref
           .read(downloadServiceProvider)
           .downloadFile(
             url: url,
-            filename: _convertedFilename(job),
+            filename: outputName,
+            mimeType: mimeType,
             onProgress: (received, total) {
               if (total > 0) {
                 measuredBytes = total;
@@ -141,24 +205,24 @@ class _ConversionResultScreenState
               });
             },
           );
-      if (!mounted) return path;
+      if (!mounted) return saved;
       setState(() {
         _isDownloading = false;
         _downloadProgress = 1.0;
-        _downloadedPath = path;
-        if (measuredBytes != null) {
-          _downloadedBytes = measuredBytes;
-        }
+        _savedFile = saved;
+        _downloadedBytes = saved.sizeBytes > 0
+            ? saved.sizeBytes
+            : measuredBytes;
       });
       unawaited(HapticsHelper.medium(enabled: haptics));
       unawaited(
         SemanticsService.sendAnnouncement(
           View.of(context),
-          'File downloaded successfully.',
+          'File downloaded. ${saved.feedbackMessage}.',
           Directionality.of(context),
         ),
       );
-      return path;
+      return saved;
     } on AppError catch (e) {
       if (!mounted) return null;
       setState(() {
@@ -177,20 +241,45 @@ class _ConversionResultScreenState
   }
 
   Future<void> _handleOpen(ConversionJob job) async {
-    final path = _downloadedPath;
-    if (path == null) return;
-    await ref.read(downloadServiceProvider).openFile(path);
+    final saved = _savedFile;
+    if (saved == null) return;
+    final mimeType = DeviceFileSaver.mimeTypeForFilename(saved.name);
+    try {
+      await ref
+          .read(downloadServiceProvider)
+          .openFile(saved, mimeType: mimeType);
+    } on AppError catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _downloadError = '${e.friendlyMessage} ${e.nextAction}';
+      });
+    } on Object {
+      if (!mounted) return;
+      setState(() {
+        _downloadError = 'Could not open this file on your device.';
+      });
+    }
   }
 
   Future<void> _handleShare(ConversionJob job) async {
-    final path = _downloadedPath ?? await _downloadFile(job);
-    if (path == null || !mounted) return;
-    await ref
-        .read(downloadServiceProvider)
-        .shareFile(
-          filePath: path,
-          filename: _convertedFilename(job),
-        );
+    final saved = _savedFile ?? await _downloadFile(job);
+    if (saved == null || !mounted) return;
+    final mimeType = DeviceFileSaver.mimeTypeForFilename(saved.name);
+    try {
+      await ref
+          .read(downloadServiceProvider)
+          .shareFile(saved, mimeType: mimeType);
+    } on AppError catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _downloadError = '${e.friendlyMessage} ${e.nextAction}';
+      });
+    } on Object {
+      if (!mounted) return;
+      setState(() {
+        _downloadError = 'Could not share this file. Please try again.';
+      });
+    }
   }
 
   Future<void> _convertAnother() async {
@@ -397,6 +486,15 @@ class _ConversionResultScreenState
                             newBytes: _downloadedBytes,
                           ),
                         ],
+                        if (_savedFile != null) ...[
+                          const SizedBox(height: AppSpacing.sm),
+                          Text(
+                            _savedFile!.feedbackMessage,
+                            style: textTheme.bodySmall?.copyWith(
+                              color: colors.secondaryText,
+                            ),
+                          ),
+                        ],
                         if (job.warnings.isNotEmpty) ...[
                           const SizedBox(height: AppSpacing.md),
                           Container(
@@ -487,7 +585,7 @@ class _ConversionResultScreenState
                 ],
 
                 // Primary Download / Open Button
-                if (_downloadedPath == null)
+                if (_savedFile == null)
                   FilledButton.icon(
                     onPressed: expired || _isDownloading
                         ? null

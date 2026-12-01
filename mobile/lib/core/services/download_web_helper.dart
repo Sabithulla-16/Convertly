@@ -1,6 +1,7 @@
 import 'dart:js_interop';
 import 'dart:typed_data';
 
+import 'package:convertly_mobile/core/services/file_saver.dart';
 import 'package:dio/dio.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:web/web.dart' as web;
@@ -8,10 +9,12 @@ import 'package:web/web.dart' as web;
 typedef DownloadProgressCallback =
     void Function(int receivedBytes, int totalBytes);
 
-Future<String> downloadToDevice({
+Future<SavedFile> downloadToDevice({
   required Dio dio,
+  required FileSaver fileSaver,
   required String url,
   required String filename,
+  String? mimeType,
   DownloadProgressCallback? onProgress,
   CancelToken? cancelToken,
 }) async {
@@ -33,18 +36,28 @@ Future<String> downloadToDevice({
     ..click()
     ..remove();
   web.URL.revokeObjectURL(blobUrl);
-  return 'browser-download://$filename';
+  return SavedFile(
+    displayLocation: 'Downloads/Convertly',
+    uri: 'browser-download://$filename',
+    name: filename,
+    sizeBytes: bytes.length,
+  );
 }
 
-Future<void> openLocalFile(String filePath) async {
+Future<void> openLocalFile({
+  required FileSaver fileSaver,
+  required SavedFile savedFile,
+  String? mimeType,
+}) async {
   // Browser handles opening downloaded files natively.
 }
 
 Future<void> shareLocalFile({
-  required String filePath,
-  required String filename,
+  required FileSaver fileSaver,
+  required SavedFile savedFile,
+  String? mimeType,
 }) async {
   await SharePlus.instance.share(
-    ShareParams(text: 'Converted with Convertly: $filename'),
+    ShareParams(text: 'Converted with Convertly: ${savedFile.name}'),
   );
 }

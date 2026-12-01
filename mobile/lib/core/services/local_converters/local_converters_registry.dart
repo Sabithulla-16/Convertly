@@ -34,7 +34,7 @@ abstract final class LocalConvertersRegistry {
     // (b) Images & options + (c) Images -> PDF
     for (final src in _rasterFormats) {
       for (final dst in _rasterFormats) {
-        if (src == dst || dst == 'webp') continue;
+        if (src == dst) continue;
         handlers['$src->$dst'] = LocalImageConverter.convert;
       }
       handlers['$src->pdf'] = LocalImagesToPdfConverter.convert;

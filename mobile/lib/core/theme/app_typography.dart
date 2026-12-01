@@ -36,6 +36,12 @@ abstract final class AppTypography {
         fontWeight: FontWeight.w600,
         color: primaryText,
       ),
+      titleSmall: GoogleFonts.inter(
+        fontSize: 14,
+        height: 20 / 14,
+        fontWeight: FontWeight.w600,
+        color: primaryText,
+      ),
       bodyLarge: GoogleFonts.inter(
         fontSize: 16,
         height: 24 / 16,

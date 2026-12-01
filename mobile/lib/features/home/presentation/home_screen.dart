@@ -406,7 +406,11 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                   onOpenCategory: (categoryId) {
                     final haptics = ref.read(hapticsEnabledProvider);
                     unawaited(HapticsHelper.selection(enabled: haptics));
-                    unawaited(context.push('${AppRoutes.tools}/$categoryId'));
+                    if (categoryId == 'scanner') {
+                      context.go(AppRoutes.scannerHome);
+                    } else {
+                      unawaited(context.push('${AppRoutes.tools}/$categoryId'));
+                    }
                   },
                 ),
 
@@ -607,6 +611,12 @@ class _QuickToolsGrid extends ConsumerWidget {
       title: 'Data Converter',
       subtitle: 'CSV, JSON, XML & YAML',
       icon: Symbols.data_object,
+    ),
+    (
+      id: 'scanner',
+      title: 'Document Scanner',
+      subtitle: 'Scan pages to PDF or images',
+      icon: Symbols.document_scanner,
     ),
   ];
 

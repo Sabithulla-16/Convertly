@@ -120,11 +120,21 @@ class ConversionController extends StateNotifier<ConversionState> {
 
     _activeEngine = engine;
     final completer = Completer<void>();
+    var fellBackToRemote = false;
 
     _engineSub = engine
         .convert(inputs, extraOptions: extraOptions)
         .listen(
           (nextState) {
+            if (nextState is ConversionFailed &&
+                !fellBackToRemote &&
+                engine.type == ConversionEngineType.local &&
+                dst == 'webp' &&
+                _router.remoteEngine.supports(src, dst, action: action)) {
+              fellBackToRemote = true;
+              unawaited(_fallbackToRemote(inputs, extraOptions, completer));
+              return;
+            }
             if (!_disposed) {
               state = nextState;
             }
@@ -151,11 +161,48 @@ class ConversionController extends StateNotifier<ConversionState> {
             if (!completer.isCompleted) completer.complete();
           },
           onDone: () {
-            if (!completer.isCompleted) completer.complete();
+            if (!fellBackToRemote && !completer.isCompleted) {
+              completer.complete();
+            }
           },
         );
 
     await completer.future;
+  }
+
+  Future<void> _fallbackToRemote(
+    List<ConversionInput> inputs,
+    Map<String, dynamic> extraOptions,
+    Completer<void> completer,
+  ) async {
+    await _engineSub?.cancel();
+    _engineSub = null;
+    final remote = _router.remoteEngine;
+    _activeEngine = remote;
+
+    _engineSub = remote
+        .convert(inputs, extraOptions: extraOptions)
+        .listen(
+          (nextState) {
+            if (!_disposed) {
+              state = nextState;
+            }
+            if (nextState is ConversionQueued ||
+                nextState is ConversionProcessing ||
+                nextState is ConversionDone ||
+                nextState is ConversionFailed ||
+                nextState is ConversionExpired ||
+                nextState is ConversionCancelled) {
+              if (!completer.isCompleted) completer.complete();
+            }
+          },
+          onError: (Object _) {
+            if (!completer.isCompleted) completer.complete();
+          },
+          onDone: () {
+            if (!completer.isCompleted) completer.complete();
+          },
+        );
   }
 
   /// Resumes a previously persisted remote job ID if the app was killed mid-conversion.

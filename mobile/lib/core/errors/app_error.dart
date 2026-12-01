@@ -118,3 +118,32 @@ final class PdfPasswordError extends AppError {
     super.nextAction = 'Enter the correct password and try again.',
   });
 }
+
+final class StorageFullError extends AppError {
+  const StorageFullError({
+    super.friendlyMessage = 'Your device storage is full.',
+    super.nextAction = 'Free up some space and try again.',
+  });
+}
+
+final class StoragePermissionDeniedError extends AppError {
+  const StoragePermissionDeniedError({
+    super.friendlyMessage =
+        'Storage access is needed to save files to Downloads/Convertly.',
+    super.nextAction = 'Allow storage access in Settings and try again.',
+  });
+}
+
+final class StorageUnavailableError extends AppError {
+  const StorageUnavailableError({
+    super.friendlyMessage = 'Device storage is currently unavailable.',
+    super.nextAction = 'Check your storage and try again.',
+  });
+}
+
+final class DownloadInterruptedError extends AppError {
+  const DownloadInterruptedError({
+    super.friendlyMessage = 'The download was interrupted.',
+    super.nextAction = 'Check your connection and retry.',
+  });
+}

@@ -158,9 +158,14 @@ class ApiClient {
       'invalid_file' => "We couldn't read this file. It may be damaged.",
       'password_required' => 'This PDF needs a password.',
       'incorrect_password' ||
+      'wrong_password' ||
       'invalid_password' => "That password isn't correct.",
       'invalid_page_range' => 'Enter pages like 1-3, 5, 8-10.',
       'too_many_files' => 'Too many files selected.',
+      'total_size_exceeded' => 'Total file size exceeds the allowed limit.',
+      'conversion_timeout' ||
+      'out_of_memory' => 'This file is too complex to convert right now.',
+      'job_interrupted' => 'The server restarted. Please try again.',
       _ => null,
     };
     if (mapped != null) return mapped;

@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:convertly_mobile/core/constants/app_radius.dart';
 import 'package:convertly_mobile/core/constants/app_spacing.dart';
+import 'package:convertly_mobile/core/errors/app_error.dart';
 import 'package:convertly_mobile/core/providers/app_providers.dart';
 import 'package:convertly_mobile/core/services/conversion_controller.dart';
 import 'package:convertly_mobile/core/services/formats_service.dart';
@@ -11,6 +12,7 @@ import 'package:convertly_mobile/core/theme/app_typography.dart';
 import 'package:convertly_mobile/core/utils/file_format_utils.dart';
 import 'package:convertly_mobile/core/utils/haptics_helper.dart';
 import 'package:convertly_mobile/core/utils/page_range_parser.dart';
+import 'package:convertly_mobile/core/utils/pdf_metadata_helper.dart';
 import 'package:convertly_mobile/features/home/domain/picked_file_info.dart';
 import 'package:convertly_mobile/features/tools/domain/tool_operation.dart';
 import 'package:convertly_mobile/features/tools/presentation/widgets/multi_file_picker.dart';
@@ -49,6 +51,7 @@ class _ToolOperationScreenState extends ConsumerState<ToolOperationScreen> {
 
   bool _isPicking = false;
   String? _fileError;
+  int? _pdfPageCount;
 
   // Split PDF state
   _SplitMode _splitMode = _SplitMode.everyPage;
@@ -76,6 +79,37 @@ class _ToolOperationScreenState extends ConsumerState<ToolOperationScreen> {
         }
       }
     }
+    if (_files.isNotEmpty) {
+      unawaited(_loadPdfPageCount(_files.first));
+    }
+  }
+
+  Future<void> _loadPdfPageCount(PickedFileInfo file) async {
+    if (file.declaredExtension.toLowerCase() != 'pdf') {
+      if (mounted && _pdfPageCount != null) {
+        setState(() => _pdfPageCount = null);
+      }
+      return;
+    }
+    try {
+      final count = await PdfMetadataHelper.readPageCount(file);
+      if (!mounted || _files.isEmpty || _files.first != file) return;
+      setState(() => _pdfPageCount = count);
+    } on PdfPasswordError catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _pdfPageCount = null;
+        _fileError = '${e.friendlyMessage} ${e.nextAction}';
+      });
+    }
+  }
+
+  List<ToolOptionField> _visibleOptionFields(ToolOperation op) {
+    final pageMode = _optionValues['page_mode']?.toString();
+    if (pageMode == null) return op.optionsSchema;
+    return op.optionsSchema
+        .where((f) => f.key != 'pages' || pageMode == 'range')
+        .toList();
   }
 
   Future<void> _pickFiles(ToolOperation op) async {
@@ -179,6 +213,9 @@ class _ToolOperationScreenState extends ConsumerState<ToolOperationScreen> {
       }
       _fileError = errors.isEmpty ? null : errors.first;
     });
+    if (op.inputKind == ToolInputKind.single && accepted.isNotEmpty) {
+      unawaited(_loadPdfPageCount(accepted.first));
+    }
   }
 
   void _reorderFiles(int oldIndex, int newIndex) {
@@ -256,12 +293,15 @@ class _ToolOperationScreenState extends ConsumerState<ToolOperationScreen> {
         }
       }
     } else {
-      for (final field in op.optionsSchema) {
+      for (final field in _visibleOptionFields(op)) {
         final value = _optionValues[field.key];
         if (field.type == ToolOptionType.pageRange) {
           final text = (value as String?) ?? '';
           if (field.required || text.trim().isNotEmpty) {
-            final err = PageRangeParser.validate(text);
+            final err = PageRangeParser.validate(
+              text,
+              totalPages: _pdfPageCount,
+            );
             if (err != null) {
               nextOptionErrors[field.key] = err;
               valid = false;
@@ -549,8 +589,9 @@ class _ToolOperationScreenState extends ConsumerState<ToolOperationScreen> {
                     _buildRotateOptions(colors, textTheme)
                   else if (op.optionsSchema.isNotEmpty) ...[
                     OptionsPanel(
-                      fields: op.optionsSchema,
+                      fields: _visibleOptionFields(op),
                       values: _optionValues,
+                      totalPages: _pdfPageCount,
                       onChanged: (next) {
                         setState(() {
                           _optionValues

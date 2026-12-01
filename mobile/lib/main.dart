@@ -3,6 +3,7 @@ import 'dart:developer' as developer;
 
 import 'package:convertly_mobile/app.dart';
 import 'package:convertly_mobile/core/providers/app_providers.dart';
+import 'package:convertly_mobile/features/scanner/data/scan_session_storage.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -43,6 +44,7 @@ Future<void> main() async {
       }
 
       final prefs = await SharedPreferences.getInstance();
+      unawaited(ScanSessionStorage().cleanupOrphanedSessions());
 
       runApp(
         ProviderScope(

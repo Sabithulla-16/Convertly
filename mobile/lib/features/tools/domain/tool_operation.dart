@@ -315,17 +315,7 @@ abstract final class ToolOperationsCatalog {
       targetFormat: 'jpg',
       outputKind: ToolOutputKind.zip,
       action: 'images',
-      optionsSchema: [
-        ToolOptionField(
-          key: 'dpi',
-          label: 'Resolution (DPI)',
-          type: ToolOptionType.integer,
-          defaultValue: 150,
-          min: 36,
-          max: 300,
-          helperText: 'Between 36 and 300 DPI.',
-        ),
-      ],
+      optionsSchema: pdfToJpgOptions,
     ),
     ToolOperation(
       id: 'pdf_to_png',
@@ -339,17 +329,51 @@ abstract final class ToolOperationsCatalog {
       targetFormat: 'png',
       outputKind: ToolOutputKind.zip,
       action: 'images',
-      optionsSchema: [
-        ToolOptionField(
-          key: 'dpi',
-          label: 'Resolution (DPI)',
-          type: ToolOptionType.integer,
-          defaultValue: 150,
-          min: 36,
-          max: 300,
-          helperText: 'Between 36 and 300 DPI.',
-        ),
+      optionsSchema: pdfToPngOptions,
+    ),
+  ];
+
+  static const List<ToolOptionField> pdfToPngOptions = [
+    ToolOptionField(
+      key: 'page_mode',
+      label: 'Pages',
+      type: ToolOptionType.choice,
+      defaultValue: 'all',
+      choices: [
+        ToolOptionChoice(value: 'all', label: 'All pages'),
+        ToolOptionChoice(value: 'range', label: 'Page range'),
       ],
+    ),
+    ToolOptionField(
+      key: 'pages',
+      label: 'Page range',
+      type: ToolOptionType.pageRange,
+      required: true,
+      helperText: 'Up to 50 pages at once (e.g. 1-3, 5).',
+    ),
+    ToolOptionField(
+      key: 'dpi',
+      label: 'Resolution (DPI)',
+      type: ToolOptionType.choice,
+      defaultValue: 150,
+      choices: [
+        ToolOptionChoice(value: 72, label: '72 DPI'),
+        ToolOptionChoice(value: 150, label: '150 DPI'),
+        ToolOptionChoice(value: 300, label: '300 DPI'),
+      ],
+    ),
+  ];
+
+  static const List<ToolOptionField> pdfToJpgOptions = [
+    ...pdfToPngOptions,
+    ToolOptionField(
+      key: 'quality',
+      label: 'JPG quality',
+      type: ToolOptionType.integer,
+      defaultValue: 85,
+      min: 1,
+      max: 100,
+      helperText: '1 to 100 (default 85).',
     ),
   ];
 
@@ -405,6 +429,42 @@ abstract final class ToolOperationsCatalog {
       type: ToolOptionType.toggle,
       defaultValue: false,
       helperText: 'Remove camera and location metadata.',
+    ),
+  ];
+
+  /// Additional options shown only when the target format is ICO.
+  static const List<ToolOptionField> icoConversionOptions = [
+    ToolOptionField(
+      key: 'ico_mode',
+      label: 'Non-square framing',
+      type: ToolOptionType.choice,
+      defaultValue: 'fit_transparent',
+      choices: [
+        ToolOptionChoice(
+          value: 'fit_transparent',
+          label: 'Fit with transparent padding',
+        ),
+        ToolOptionChoice(
+          value: 'crop_square',
+          label: 'Crop to center square',
+        ),
+        ToolOptionChoice(
+          value: 'fit_color',
+          label: 'Fit on a background color',
+        ),
+      ],
+    ),
+    ToolOptionField(
+      key: 'ico_bg_color',
+      label: 'Background color',
+      type: ToolOptionType.choice,
+      defaultValue: 'white',
+      choices: [
+        ToolOptionChoice(value: 'white', label: 'White'),
+        ToolOptionChoice(value: 'black', label: 'Black'),
+        ToolOptionChoice(value: 'emerald', label: 'Emerald'),
+        ToolOptionChoice(value: 'forest', label: 'Forest'),
+      ],
     ),
   ];
 

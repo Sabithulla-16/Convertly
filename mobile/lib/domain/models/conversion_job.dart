@@ -22,6 +22,7 @@ class ConversionJob {
     required this.expiresAt,
     this.outputPath,
     this.errorMessage,
+    this.errorCode,
     this.startedAt,
     this.finishedAt,
     this.attempts = 0,
@@ -39,6 +40,7 @@ class ConversionJob {
   final String originalFilename;
   final int sizeBytes;
   final String? errorMessage;
+  final String? errorCode;
   final DateTime createdAt;
   final DateTime? startedAt;
   final DateTime? finishedAt;

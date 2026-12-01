@@ -184,14 +184,14 @@ abstract final class LocalCapabilitiesCatalog {
           targetFormat: 'jpg',
           action: 'images',
           executionClass: ToolExecutionClass.local,
-          maxPages: 100,
+          maxPages: 50,
         ),
         LocalToolCapability(
           sourceFormat: 'pdf',
           targetFormat: 'png',
           action: 'images',
           executionClass: ToolExecutionClass.local,
-          maxPages: 100,
+          maxPages: 50,
         ),
         LocalToolCapability(
           sourceFormat: 'pdf',

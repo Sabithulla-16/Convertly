@@ -17,7 +17,7 @@ Scope of v1.0.0: Supabase-based flow (upload, job, poll, download). The direct "
 - [ ] `pubspec.yaml` version is `1.0.0+1` (version name 1.0.0, build number 1; build number increases with every upload)
 - [ ] Settings and About display "Version 1.0.0", read from `package_info_plus`, not hard-coded
 - [ ] Debug banner off, no "debug" or "test" text anywhere in release
-- [ ] Only the permissions the app needs are declared (files, photos); each has a plain explanation string (iOS) and a graceful denial path
+- [x] Only the permissions the app needs are declared (files, photos, camera with `android.hardware.camera` `required="false"` for Document Scanner; Android `WRITE_EXTERNAL_STORAGE` has `maxSdkVersion="28"` only; no `MANAGE_EXTERNAL_STORAGE` or broad storage permissions); each has a plain explanation string (iOS) and a graceful denial path
 - [ ] Orientation and tablet behavior decided and tested
 - [ ] Light, Dark and System themes work and persist; no hex values in widgets; fonts bundled (Inter, JetBrains Mono for file names and sizes only)
 
@@ -87,7 +87,7 @@ For every row: it appears in the app only if `/formats` (or the operations list)
 - [ ] 05 Tools (search, popular, 5 categories)
 - [ ] 06 Settings (appearance, language, haptics, max file size, supported formats, Privacy, Terms, About, version)
 - [ ] 07 Category Detail (one reusable screen, search, popular, tool list)
-- [ ] Multi-file picker with reorder (drag plus move up/down buttons), page range field, options panel
+- [x] Document Scanner screens (Camera, Review, Crop & Edit, Save & Export, Export Success) and tests (offline-only, no network calls)
 - [ ] Bottom navigation keeps state; back button behaves correctly on every screen
 - [ ] Each screen has loading (skeleton), empty, error, offline and cold-start states
 
@@ -161,7 +161,7 @@ For every row: it appears in the app only if `/formats` (or the operations list)
 
 - [ ] No secrets in the app bundle; no analytics or advertising SDKs (or they are declared in the policy and store forms)
 - [ ] Signed URLs are short-lived; the app never logs them
-- [ ] Downloaded files go to a proper location (Android scoped storage, iOS Documents and share sheet)
+- [x] Downloaded and locally converted files go to the user-visible `Convertly` folder (`Download/Convertly` via MediaStore on Android 10+ without storage permission, `Download/Convertly` with `WRITE_EXTERNAL_STORAGE` `maxSdkVersion="28"` on Android 9 and older, and `Documents/Convertly` with `UIFileSharingEnabled` + `LSSupportsOpeningDocumentsInPlace` on iOS + share sheet)
 - [ ] Password fields are obscured, not persisted, and cleared after use
 - [ ] Privacy, Terms and About pages contain the final text (see `convertly-legal-content.md`), with placeholders replaced
 - [ ] The privacy policy matches what the app and backend really do (re-read it against the code)
@@ -204,3 +204,9 @@ For every row: it appears in the app only if `/formats` (or the operations list)
 - [ ] Check that cleanup deletes files on schedule
 - [ ] Collect failed-conversion reports and update the capability matrix
 - [ ] Plan v1.1: direct (no storage) mode, best-effort flags, per-type limits from `/formats`
+
+## 12. Document Scanner Rework Notes
+
+- **Dependencies:** `opencv_dart: ^2.2.2` (`dartcv4: ^2.2.2`, Apache-2.0) for captured-photo edge detection (`+10.9 MB` on `arm64-v8a` release APK: `44.2 MB` -> `55.1 MB`).
+- **Navigation & Privacy:** 4-tab bottom navigation (`Home`, `Tools`, `Scan`, `Settings`) opening `ScannerHomeScreen`. Recent scans list (names, counts, sizes, timestamps, and cached first-page thumbnails) is stored strictly on-device in local JSON, never uploaded, and cleared on uninstall.
+- **On-device verification still required on physical Android/iOS:** camera flash auto/on/off in low light, OpenCV edge detection on real angled documents, gallery multi-import, and `Download/Convertly` open/share on Android 13+.

@@ -1,12 +1,14 @@
 import 'dart:async';
 import 'dart:io';
 import 'dart:isolate';
+import 'dart:ui' show RootIsolateToken;
 
 import 'package:convertly_mobile/core/errors/app_error.dart';
 import 'package:convertly_mobile/core/services/conversion_engine.dart';
 import 'package:convertly_mobile/domain/models/conversion_job.dart';
 import 'package:convertly_mobile/domain/models/tool_execution_class.dart';
 import 'package:convertly_mobile/domain/state/conversion_state.dart';
+import 'package:flutter/services.dart' show BackgroundIsolateBinaryMessenger;
 
 /// Request passed into a background isolate for on-device conversion.
 class LocalIsolateRequest {
@@ -556,6 +558,7 @@ class LocalEngine implements ConversionEngine {
         sendPort: receivePort.sendPort,
         request: request,
         handler: handler,
+        rootToken: RootIsolateToken.instance,
       ),
     );
 
@@ -569,6 +572,9 @@ class LocalEngine implements ConversionEngine {
   }
 
   static Future<void> _isolateEntrypoint(_IsolatePayload payload) async {
+    if (payload.rootToken != null) {
+      BackgroundIsolateBinaryMessenger.ensureInitialized(payload.rootToken!);
+    }
     try {
       final result = await payload.handler(
         payload.request,
@@ -654,9 +660,11 @@ class _IsolatePayload {
     required this.sendPort,
     required this.request,
     required this.handler,
+    this.rootToken,
   });
 
   final SendPort sendPort;
   final LocalIsolateRequest request;
   final LocalConversionHandler handler;
+  final RootIsolateToken? rootToken;
 }

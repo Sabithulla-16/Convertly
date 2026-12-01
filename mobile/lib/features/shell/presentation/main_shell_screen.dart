@@ -46,6 +46,11 @@ class MainShellScreen extends ConsumerWidget {
               label: 'Tools',
             ),
             NavigationDestination(
+              icon: Icon(Symbols.document_scanner),
+              selectedIcon: Icon(Symbols.document_scanner, fill: 1),
+              label: 'Scan',
+            ),
+            NavigationDestination(
               icon: Icon(Symbols.settings),
               selectedIcon: Icon(Symbols.settings, fill: 1),
               label: 'Settings',

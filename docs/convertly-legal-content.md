@@ -42,7 +42,8 @@ Convertly converts files from one format to another. Pick a file, choose the out
 1. You choose a file on your device.
 2. The file is uploaded securely to our conversion service.
 3. The service converts it and prepares a download link.
-4. You download the result. Your original file is never changed.
+4. You download the result. Converted files are saved in the `Convertly` folder on your device (`Downloads/Convertly` on Android, `Files > Convertly` on iOS). Your original file is never changed.
+5. Document Scanner: scans are processed entirely on your device using your camera or selected photos, are never uploaded, and are saved only where you save them.
 
 **Good to know**
 - Files and results are deleted automatically about 24 hours after upload.
@@ -78,7 +79,7 @@ Convertly is provided by [DEVELOPER NAME]. You can contact us at [SUPPORT EMAIL]
 
 *Technical data for abuse prevention.* To limit abuse, we apply rate limits using a one-way hashed form of your IP address. We do not store your raw IP address in our job records. Our hosting provider may keep standard server logs, which can include IP addresses, for security and operations.
 
-*Data kept on your device.* The app stores your preferences (theme, haptic feedback), a cached list of supported formats, and the identifier of a conversion in progress so it can resume after the app closes. Converted files you download are saved on your device where you choose or in the app's download location.
+*Data kept on your device.* The app stores your preferences (theme, haptic feedback), a cached list of supported formats, the identifier of a conversion in progress so it can resume after the app closes, and your recent scans list (file names, page counts, sizes, timestamps, and first-page thumbnails) stored on your device only, never uploaded, and deleted when you remove items or uninstall the app. Converted files you save are stored in the `Convertly` folder on your device (`Downloads/Convertly` on Android, `Files > Convertly` on iOS).
 
 **3. What we do not do**
 - We do not require an account or collect your name, email or phone number to convert files.
@@ -99,8 +100,9 @@ We use third-party services to run Convertly:
 These providers process data on our behalf only to operate the service.
 
 **7. Permissions**
-- *Files and photos:* used only to let you choose the files you want to convert. The app reads only the files you select.
-- *Network:* needed to upload files and download results.
+- *Camera:* used only when you open the Document Scanner. Scanned pages are processed on your device, are not uploaded, and are saved only where you save them.
+- *Files and photos:* used only to let you choose the files or photos you want to convert or scan. The app reads only what you select.
+- *Network:* needed to upload files and download results for server-side conversions.
 
 **8. Your choices**
 You can stop using the app at any time. You can delete the app to remove local data. If you want a file removed before the 24-hour period ends, contact us at [SUPPORT EMAIL] with the file name and the approximate time of upload.
@@ -143,7 +145,7 @@ We may block or limit access, or remove files, when we believe these terms are b
 Files must stay within the size and type limits shown in the app (currently up to 50 MB per file, and up to 15 MB for Office documents). Limits may change. We may reject files that are too large, too complex, damaged or password-protected.
 
 **5. Temporary storage, no backup**
-Uploaded files and results are deleted automatically about 24 hours after upload. Convertly is a conversion tool, not a storage service. Keep your own copies of important files and download results promptly. We cannot restore deleted files.
+Uploaded files and results are deleted automatically about 24 hours after upload. Convertly is a conversion tool, not a storage service. Keep your own copies of important files and download results promptly (saved files remain in the `Convertly` folder on your device). We cannot restore deleted server files.
 
 **6. Conversion quality**
 We try to produce accurate results, but we do not guarantee that a converted file will be identical to the original. Layouts, fonts, formatting and special features may change, especially for conversions marked as approximate, such as PDF to Word or PowerPoint to Word. Please check the result before you rely on it.

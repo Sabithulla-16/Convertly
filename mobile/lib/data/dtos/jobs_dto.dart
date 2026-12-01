@@ -41,6 +41,7 @@ class JobResponseDto {
     required this.expiresAt,
     this.outputPath,
     this.errorMessage,
+    this.errorCode,
     this.startedAt,
     this.finishedAt,
     this.attempts = 0,
@@ -62,8 +63,18 @@ class JobResponseDto {
         );
       }
       for (final w in rawWarnings) {
-        if (w is String) warnings.add(w);
+        if (w is String) {
+          warnings.add(w);
+        } else if (w is Map<String, dynamic> && w['message'] is String) {
+          warnings.add(w['message'] as String);
+        }
       }
+    }
+
+    String? parsedErrorCode;
+    final rawError = json['error'];
+    if (rawError is Map<String, dynamic> && rawError['code'] != null) {
+      parsedErrorCode = rawError['code'].toString();
     }
 
     return JobResponseDto(
@@ -76,6 +87,7 @@ class JobResponseDto {
       originalFilename: DtoParser.requireString(json, 'original_filename'),
       sizeBytes: DtoParser.requireInt(json, 'size_bytes'),
       errorMessage: DtoParser.optionalString(json, 'error_message'),
+      errorCode: parsedErrorCode,
       createdAt: DtoParser.requireDateTime(json, 'created_at'),
       startedAt: DtoParser.optionalDateTime(json, 'started_at'),
       finishedAt: DtoParser.optionalDateTime(json, 'finished_at'),
@@ -96,6 +108,7 @@ class JobResponseDto {
   final String originalFilename;
   final int sizeBytes;
   final String? errorMessage;
+  final String? errorCode;
   final DateTime createdAt;
   final DateTime? startedAt;
   final DateTime? finishedAt;
@@ -129,6 +142,7 @@ class JobResponseDto {
       originalFilename: originalFilename,
       sizeBytes: sizeBytes,
       errorMessage: errorMessage,
+      errorCode: errorCode,
       createdAt: createdAt,
       startedAt: startedAt,
       finishedAt: finishedAt,

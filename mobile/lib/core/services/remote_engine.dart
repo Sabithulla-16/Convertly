@@ -506,28 +506,53 @@ class RemoteEngine implements ConversionEngine {
       case BackendJobStatus.failed:
         _resetTimers();
         unawaited(_clearPersistedJob());
+        final code = job.errorCode?.toUpperCase();
         final message =
             job.errorMessage ?? 'The conversion could not be completed.';
         final lower = message.toLowerCase();
         final isWrongPassword =
+            code == 'WRONG_PASSWORD' ||
+            code == 'PASSWORD_REQUIRED' ||
             lower.contains('incorrect pdf password') ||
             lower.contains('password');
         final isCorruptOrProtected =
+            code == 'CORRUPT_FILE' ||
             lower.contains('encrypt') ||
             lower.contains('corrupt') ||
             lower.contains('damaged') ||
             lower.contains('pikepdf') ||
             lower.contains('invalid pdf');
+        final friendly = switch (code) {
+          'WRONG_PASSWORD' => "That password isn't correct.",
+          'PASSWORD_REQUIRED' => 'This PDF needs a password.',
+          'CORRUPT_FILE' => "We couldn't read this file. It may be damaged.",
+          'CONVERSION_TIMEOUT' ||
+          'OUT_OF_MEMORY' => 'This file is too complex to convert right now.',
+          'JOB_INTERRUPTED' => 'The server restarted. Please try again.',
+          'INVALID_PAGE_RANGE' => 'Enter pages like 1-3, 5, 8-10.',
+          'FILE_TOO_LARGE' => 'This file exceeds the maximum allowed size.',
+          'UNSUPPORTED_FORMAT' => "We can't convert this file type yet.",
+          _ => message,
+        };
+        final nextAction = switch (code) {
+          'WRONG_PASSWORD' || 'PASSWORD_REQUIRED' =>
+            'Go back and enter the correct password to try again.',
+          'CORRUPT_FILE' => 'Remove this file and try again.',
+          'CONVERSION_TIMEOUT' || 'OUT_OF_MEMORY' => 'Try a smaller file.',
+          'JOB_INTERRUPTED' => 'Tap Retry to try again.',
+          _ =>
+            isWrongPassword
+                ? 'Go back and enter the correct password to try again.'
+                : (isCorruptOrProtected
+                      ? 'Remove this file and try again.'
+                      : 'Try again or choose another output format.'),
+        };
         _clearSensitiveOptions();
         _emit(
           ConversionFailed(
             error: JobFailedError(
-              friendlyMessage: message,
-              nextAction: isWrongPassword
-                  ? 'Go back and enter the correct password to try again.'
-                  : (isCorruptOrProtected
-                        ? 'Remove this file and try again.'
-                        : 'Try again or choose another output format.'),
+              friendlyMessage: friendly,
+              nextAction: nextAction,
             ),
             canRetry:
                 !isWrongPassword &&

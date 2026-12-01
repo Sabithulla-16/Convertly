@@ -345,6 +345,60 @@ class _ToolsScreenState extends ConsumerState<ToolsScreen> {
         if (categories.isNotEmpty) ...[
           Text('ALL CATEGORIES', style: textTheme.labelSmall),
           const SizedBox(height: AppSpacing.sm),
+          Padding(
+            padding: const EdgeInsets.only(bottom: AppSpacing.md),
+            child: Card(
+              clipBehavior: Clip.antiAlias,
+              child: InkWell(
+                onTap: () {
+                  final haptics = ref.read(hapticsEnabledProvider);
+                  unawaited(HapticsHelper.selection(enabled: haptics));
+                  context.go(AppRoutes.scannerHome);
+                },
+                child: Padding(
+                  padding: const EdgeInsets.all(AppSpacing.lg),
+                  child: Row(
+                    children: [
+                      Container(
+                        width: 48,
+                        height: 48,
+                        decoration: BoxDecoration(
+                          color: context.appColors.selectedBackground,
+                          borderRadius: AppRadius.mdAll,
+                        ),
+                        child: Icon(
+                          Symbols.document_scanner,
+                          color: context.appColors.primary,
+                          size: 24,
+                        ),
+                      ),
+                      const SizedBox(width: AppSpacing.md),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              'Document Scanner',
+                              style: textTheme.titleMedium,
+                            ),
+                            const SizedBox(height: AppSpacing.xs),
+                            Text(
+                              'Scan documents offline to PDF, JPG, or PNG',
+                              style: textTheme.bodySmall,
+                            ),
+                          ],
+                        ),
+                      ),
+                      Icon(
+                        Symbols.chevron_right,
+                        color: context.appColors.secondaryText,
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ),
           ...categories.map((cat) {
             final chips = _formatsForCategory(cat, catalog, service);
             return Padding(

@@ -3,6 +3,7 @@ import 'dart:ui';
 
 import 'package:convertly_mobile/core/constants/app_radius.dart';
 import 'package:convertly_mobile/core/constants/app_spacing.dart';
+import 'package:convertly_mobile/core/errors/app_error.dart';
 import 'package:convertly_mobile/core/providers/app_providers.dart';
 import 'package:convertly_mobile/core/providers/tool_availability_provider.dart';
 import 'package:convertly_mobile/core/services/conversion_controller.dart';
@@ -11,6 +12,8 @@ import 'package:convertly_mobile/core/theme/app_colors.dart';
 import 'package:convertly_mobile/core/theme/app_typography.dart';
 import 'package:convertly_mobile/core/utils/file_format_utils.dart';
 import 'package:convertly_mobile/core/utils/haptics_helper.dart';
+import 'package:convertly_mobile/core/utils/page_range_parser.dart';
+import 'package:convertly_mobile/core/utils/pdf_metadata_helper.dart';
 import 'package:convertly_mobile/core/widgets/tool_availability_widgets.dart';
 import 'package:convertly_mobile/domain/models/tool_availability.dart';
 import 'package:convertly_mobile/features/home/application/file_validation_service.dart';
@@ -50,11 +53,16 @@ class _ConversionSetupScreenState extends ConsumerState<ConversionSetupScreen> {
   bool _isPicking = false;
   bool _isSubmitting = false;
   bool _imageOptionsExpanded = false;
+  int? _pdfPageCount;
   final Map<String, dynamic> _imageOptions = {
     'quality': 85,
     'keep_aspect': true,
     'rotate': 0,
     'strip_metadata': false,
+    'ico_mode': 'fit_transparent',
+    'ico_bg_color': 'white',
+    'page_mode': 'all',
+    'dpi': 150,
   };
 
   static const Set<String> _qualityTargets = {
@@ -72,12 +80,37 @@ class _ConversionSetupScreenState extends ConsumerState<ConversionSetupScreen> {
       _selectedTarget != null &&
       _selectedTarget != 'pdf';
 
+  bool get _showPdfToImageOptions =>
+      _effectiveSource == 'pdf' &&
+      (_selectedTarget == 'jpg' || _selectedTarget == 'png');
+
+  bool get _showAnyOptions => _showImageOptions || _showPdfToImageOptions;
+
+  bool get _isIcoTarget => _selectedTarget?.toLowerCase() == 'ico';
+
   List<ToolOptionField> _activeImageOptionFields(String? target) {
+    if (_showPdfToImageOptions) {
+      final base = target?.toLowerCase() == 'jpg'
+          ? ToolOperationsCatalog.pdfToJpgOptions
+          : ToolOperationsCatalog.pdfToPngOptions;
+      final pageMode = _imageOptions['page_mode']?.toString() ?? 'all';
+      return base
+          .where((f) => f.key != 'pages' || pageMode == 'range')
+          .toList();
+    }
     final supportsQuality =
         target != null && _qualityTargets.contains(target.toLowerCase());
-    return ToolOperationsCatalog.imageConversionOptions
+    final baseFields = ToolOperationsCatalog.imageConversionOptions
         .where((f) => f.key != 'quality' || supportsQuality)
         .toList();
+    if (target?.toLowerCase() == 'ico') {
+      final mode = _imageOptions['ico_mode']?.toString() ?? 'fit_transparent';
+      for (final field in ToolOperationsCatalog.icoConversionOptions) {
+        if (field.key == 'ico_bg_color' && mode != 'fit_color') continue;
+        baseFields.add(field);
+      }
+    }
+    return baseFields;
   }
 
   String get _effectiveSource =>
@@ -89,6 +122,29 @@ class _ConversionSetupScreenState extends ConsumerState<ConversionSetupScreen> {
     super.initState();
     _file = widget.initialFile;
     _initTargetSelection();
+    if (_file != null) {
+      unawaited(_loadPdfMetadata(_file!));
+    }
+  }
+
+  Future<void> _loadPdfMetadata(PickedFileInfo file) async {
+    if (file.declaredExtension.toLowerCase() != 'pdf') {
+      if (mounted && _pdfPageCount != null) {
+        setState(() => _pdfPageCount = null);
+      }
+      return;
+    }
+    try {
+      final count = await PdfMetadataHelper.readPageCount(file);
+      if (!mounted || _file != file) return;
+      setState(() => _pdfPageCount = count);
+    } on PdfPasswordError catch (e) {
+      if (!mounted || _file != file) return;
+      setState(() {
+        _pdfPageCount = null;
+        _inlineError = '${e.friendlyMessage} ${e.nextAction}';
+      });
+    }
   }
 
   void _initTargetSelection() {
@@ -147,9 +203,11 @@ class _ConversionSetupScreenState extends ConsumerState<ConversionSetupScreen> {
           case FileValidationSuccess(:final file):
             setState(() {
               _file = file;
+              _pdfPageCount = null;
               _inlineError = null;
               _initTargetSelection();
             });
+            unawaited(_loadPdfMetadata(file));
             ref
                 .read(conversionControllerProvider.notifier)
                 .selectFile(
@@ -207,10 +265,28 @@ class _ConversionSetupScreenState extends ConsumerState<ConversionSetupScreen> {
         .saveLastTargetFor(_effectiveSource, target);
 
     final submittedOptions = <String, dynamic>{};
-    if (_showImageOptions) {
+    if (_showPdfToImageOptions) {
+      submittedOptions['action'] = 'images';
+    }
+    if (_showAnyOptions) {
       for (final field in _activeImageOptionFields(target)) {
         final raw = _imageOptions[field.key];
-        if (field.type == ToolOptionType.integer) {
+        if (field.type == ToolOptionType.pageRange) {
+          final text = raw?.toString() ?? '';
+          final err = PageRangeParser.validate(
+            text,
+            totalPages: _pdfPageCount,
+          );
+          if (err != null) {
+            setState(() {
+              _isSubmitting = false;
+              _imageOptionsExpanded = true;
+              _inlineError = err;
+            });
+            return;
+          }
+          submittedOptions[field.key] = text.trim();
+        } else if (field.type == ToolOptionType.integer) {
           final parsed = raw is int ? raw : int.tryParse('${raw ?? ''}');
           if (parsed != null) {
             if ((field.min != null && parsed < field.min!) ||
@@ -358,6 +434,7 @@ class _ConversionSetupScreenState extends ConsumerState<ConversionSetupScreen> {
                       formatsService.categoryOf(_file!.declaredExtension),
                     ),
                     isPicking: _isPicking,
+                    pageCount: _pdfPageCount,
                     onChangeFile: _pickOrChangeFile,
                   )
                 else
@@ -526,7 +603,7 @@ class _ConversionSetupScreenState extends ConsumerState<ConversionSetupScreen> {
                   ),
                 ),
 
-                if (_showImageOptions) ...[
+                if (_showAnyOptions) ...[
                   const SizedBox(height: AppSpacing.md),
                   Card(
                     clipBehavior: Clip.antiAlias,
@@ -577,6 +654,7 @@ class _ConversionSetupScreenState extends ConsumerState<ConversionSetupScreen> {
                             child: OptionsPanel(
                               fields: _activeImageOptionFields(_selectedTarget),
                               values: _imageOptions,
+                              totalPages: _pdfPageCount,
                               onChanged: (next) {
                                 setState(() {
                                   _imageOptions
@@ -588,6 +666,34 @@ class _ConversionSetupScreenState extends ConsumerState<ConversionSetupScreen> {
                             ),
                           ),
                       ],
+                    ),
+                  ),
+                ],
+
+                if (_isIcoTarget) ...[
+                  const SizedBox(height: AppSpacing.md),
+                  Card(
+                    child: Padding(
+                      padding: const EdgeInsets.all(AppSpacing.md),
+                      child: Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Icon(
+                            Symbols.info,
+                            size: 20,
+                            color: colors.primary,
+                          ),
+                          const SizedBox(width: AppSpacing.sm),
+                          Expanded(
+                            child: Text(
+                              'ICO is for icons up to 256 px. PNG is better for photos and screenshots.',
+                              style: textTheme.bodySmall?.copyWith(
+                                color: colors.primaryText,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
                     ),
                   ),
                 ],
@@ -689,12 +795,14 @@ class _SelectedFileCard extends StatelessWidget {
     required this.categoryIcon,
     required this.isPicking,
     required this.onChangeFile,
+    this.pageCount,
   });
 
   final PickedFileInfo file;
   final IconData categoryIcon;
   final bool isPicking;
   final VoidCallback onChangeFile;
+  final int? pageCount;
 
   @override
   Widget build(BuildContext context) {
@@ -742,7 +850,9 @@ class _SelectedFileCard extends StatelessWidget {
                       ),
                       const SizedBox(height: AppSpacing.xs),
                       Text(
-                        '${file.declaredExtension.toUpperCase()} • ${FileFormatUtils.formatBytes(file.sizeBytes)}',
+                        pageCount != null
+                            ? '${file.declaredExtension.toUpperCase()} • ${FileFormatUtils.formatBytes(file.sizeBytes)} • $pageCount pages'
+                            : '${file.declaredExtension.toUpperCase()} • ${FileFormatUtils.formatBytes(file.sizeBytes)}',
                         style: AppTypography.mono(
                           color: colors.secondaryText,
                           fontSize: 12,

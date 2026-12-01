@@ -1,4 +1,5 @@
 /// Single source of truth for in-app Privacy Policy, Terms of Use, and About Convertly copy.
+/// Matches `docs/convertly-legal-content.md` verbatim.
 class LegalSection {
   const LegalSection({
     this.heading,
@@ -10,8 +11,11 @@ class LegalSection {
 }
 
 abstract final class LegalContent {
-  static const String developerName = 'Sabithulla';
-  static const String supportEmail = 'sabithullasharieff16@gmail.com';
+  static const String developerName = '[DEVELOPER NAME]';
+  static const String supportEmail = '[SUPPORT EMAIL]';
+  static const String effectiveDate = '[EFFECTIVE DATE]';
+  static const String governingLaw = '[GOVERNING LAW]';
+  static const String websiteUrl = '[WEBSITE URL]';
 
   static const String aboutTitle = 'About Convertly';
   static const String aboutAppName = 'Convertly';
@@ -26,25 +30,26 @@ abstract final class LegalContent {
       heading: 'How it works',
       paragraphs: [
         '1. You choose a file on your device.',
-        '2. Most conversions (images, PDF tools, data formats, spreadsheets, and text) run directly on your device without uploading anything.',
-        '3. Server-only conversions (such as Office and Pandoc document formats) upload your file securely to our conversion service and prepare a download link.',
-        '4. You save, open, or share the result. Your original file is never changed.',
+        '2. The file is uploaded securely to our conversion service.',
+        '3. The service converts it and prepares a download link.',
+        '4. You download the result. Converted files are saved in the Convertly folder on your device (Downloads/Convertly on Android, Files > Convertly on iOS). Your original file is never changed.',
+        '5. Document Scanner: scans are processed entirely on your device using your camera or selected photos, are never uploaded, and are saved only where you save them.',
       ],
     ),
     LegalSection(
       heading: 'Good to know',
       paragraphs: [
-        '• On-device conversions work offline and never leave your phone.',
-        '• For server-only conversions, uploaded files and results are deleted automatically about 24 hours after upload.',
+        '• Files and results are deleted automatically about 24 hours after upload.',
         '• No account or sign-in is needed.',
         '• Some conversions, such as PDF to Word or PowerPoint to Word, are approximate. Complex layouts may look different.',
-        '• Server-only conversions run on shared infrastructure, so the server may take up to a minute to wake up after a period of inactivity.',
+        '• The service runs on shared infrastructure, so it may take up to a minute to wake up after a period of inactivity.',
       ],
     ),
     LegalSection(
       heading: 'Contact',
       paragraphs: [
         supportEmail,
+        websiteUrl,
         'Made by $developerName.',
       ],
     ),
@@ -52,8 +57,7 @@ abstract final class LegalContent {
 
   static const String privacyTitle = 'Privacy';
   static const String privacyHeader = 'Convertly Privacy Policy';
-  static const String privacySubtitle =
-      'How Convertly handles your files and protects your data.';
+  static const String privacySubtitle = 'Effective date: $effectiveDate';
   static const List<LegalSection> privacySections = [
     LegalSection(
       paragraphs: [
@@ -69,12 +73,11 @@ abstract final class LegalContent {
     LegalSection(
       heading: '2. What we handle',
       paragraphs: [
-        'On-device conversions. Conversions that run on your device (images, PDF tools, structured data, spreadsheets, Markdown, and plain text) are processed locally on your phone and are never uploaded to our servers.',
-        'Server-only conversions. When you run a server-only conversion (such as Office or Pandoc document formats), the file is uploaded to our storage so it can be converted. This includes the contents of the file and its name, size and format. The converted result is also stored temporarily so you can download it.',
-        'Job information. For server-only conversions we keep a short record with the file name, source and target format, size, status and timestamps.',
-        'Passwords. Protect PDF and Unlock PDF run on your device. The password you enter stays in memory only for the duration of the operation and is never logged, stored, or sent to any server.',
-        'Technical data for abuse prevention. To limit abuse on server-only endpoints, we apply rate limits using a one-way hashed form of your IP address. We do not store your raw IP address in our job records. Our hosting provider may keep standard server logs, which can include IP addresses, for security and operations.',
-        "Data kept on your device. The app stores your preferences (theme, haptic feedback), a cached list of supported formats, and the identifier of a server conversion in progress so it can resume after the app closes. Converted files are saved on your device where you choose or in the app's download location.",
+        'Your files. When you convert a file, the file is uploaded to our storage so it can be converted. This includes the contents of the file and its name, size and format. The converted result is also stored so you can download it.',
+        'Job information. For each conversion we keep a short record with the file name, source and target format, size, status and timestamps.',
+        'Passwords. If you use Protect PDF or Unlock PDF, the password you enter is sent to our server only to perform that operation. It is kept in memory for the duration of the job and is not saved to storage, databases or logs.',
+        'Technical data for abuse prevention. To limit abuse, we apply rate limits using a one-way hashed form of your IP address. We do not store your raw IP address in our job records. Our hosting provider may keep standard server logs, which can include IP addresses, for security and operations.',
+        'Data kept on your device. The app stores your preferences (theme, haptic feedback), a cached list of supported formats, the identifier of a conversion in progress so it can resume after the app closes, and your recent scans list (file names, page counts, sizes, timestamps, and first-page thumbnails) stored on your device only, never uploaded, and deleted when you remove items or uninstall the app. Converted files you save are stored in the Convertly folder on your device (Downloads/Convertly on Android, Files > Convertly on iOS).',
       ],
     ),
     LegalSection(
@@ -110,8 +113,9 @@ abstract final class LegalContent {
     LegalSection(
       heading: '7. Permissions',
       paragraphs: [
-        '• Files and photos: used only to let you choose the files you want to convert. The app reads only the files you select.',
-        '• Network: needed to upload files and download results.',
+        '• Camera: used only when you open the Document Scanner. Scanned pages are processed on your device, are not uploaded, and are saved only where you save them.',
+        '• Files and photos: used only to let you choose the files or photos you want to convert or scan. The app reads only what you select.',
+        '• Network: needed to upload files and download results for server-side conversions.',
       ],
     ),
     LegalSection(
@@ -129,7 +133,7 @@ abstract final class LegalContent {
     LegalSection(
       heading: '10. Changes to this policy',
       paragraphs: [
-        'We may update this policy. Significant changes will be shown in the app.',
+        'We may update this policy. The effective date above shows the latest version. Significant changes will be shown in the app.',
       ],
     ),
     LegalSection(
@@ -142,8 +146,7 @@ abstract final class LegalContent {
 
   static const String termsTitle = 'Terms of Use';
   static const String termsHeader = 'Convertly Terms of Use';
-  static const String termsSubtitle =
-      'Usage guidelines, file limits, and service terms.';
+  static const String termsSubtitle = 'Effective date: $effectiveDate';
   static const List<LegalSection> termsSections = [
     LegalSection(
       paragraphs: [
@@ -183,7 +186,7 @@ abstract final class LegalContent {
     LegalSection(
       heading: '5. Temporary storage, no backup',
       paragraphs: [
-        'On-device conversions stay on your device and are never uploaded. For server-only conversions, uploaded files and results are deleted automatically about 24 hours after upload. Convertly is a conversion tool, not a storage service. Keep your own copies of important files and download server results promptly. We cannot restore deleted files.',
+        'Uploaded files and results are deleted automatically about 24 hours after upload. Convertly is a conversion tool, not a storage service. Keep your own copies of important files and download results promptly (saved files remain in the Convertly folder on your device). We cannot restore deleted server files.',
       ],
     ),
     LegalSection(
@@ -219,11 +222,17 @@ abstract final class LegalContent {
     LegalSection(
       heading: '11. Changes',
       paragraphs: [
-        'We may update these terms. Continuing to use the app after an update means you accept the new terms.',
+        'We may update these terms. Continuing to use the app after an update means you accept the new terms. The effective date above shows the latest version.',
       ],
     ),
     LegalSection(
-      heading: '12. Contact',
+      heading: '12. Governing law',
+      paragraphs: [
+        'These terms are governed by $governingLaw.',
+      ],
+    ),
+    LegalSection(
+      heading: '13. Contact',
       paragraphs: [
         supportEmail,
       ],

@@ -4,6 +4,7 @@ import 'package:convertly_mobile/core/network/api_client.dart';
 import 'package:convertly_mobile/core/services/conversion_controller.dart';
 import 'package:convertly_mobile/core/services/download_service.dart';
 import 'package:convertly_mobile/core/services/engine_router.dart';
+import 'package:convertly_mobile/core/services/file_saver.dart';
 import 'package:convertly_mobile/core/services/formats_service.dart';
 import 'package:convertly_mobile/core/services/local_converters/local_converters_registry.dart';
 import 'package:convertly_mobile/core/services/local_engine.dart';
@@ -62,8 +63,12 @@ final wakelockServiceProvider = Provider<WakelockService>((ref) {
   return const WakelockService();
 });
 
+final fileSaverProvider = Provider<FileSaver>((ref) {
+  return DeviceFileSaver();
+});
+
 final downloadServiceProvider = Provider<DownloadService>((ref) {
-  return DeviceDownloadService();
+  return DeviceDownloadService(fileSaver: ref.watch(fileSaverProvider));
 });
 
 final formatsServiceProvider = Provider<FormatsService>((ref) {

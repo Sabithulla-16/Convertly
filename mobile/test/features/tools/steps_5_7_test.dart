@@ -4,6 +4,7 @@ import 'package:convertly_mobile/core/services/download_io_helper.dart'
     show DownloadProgressCallback;
 import 'package:convertly_mobile/core/services/download_service.dart';
 import 'package:convertly_mobile/core/services/file_picker_service.dart';
+import 'package:convertly_mobile/core/services/file_saver.dart';
 import 'package:convertly_mobile/core/services/formats_service.dart';
 import 'package:convertly_mobile/core/services/formats_state_provider.dart';
 import 'package:convertly_mobile/core/theme/app_theme.dart';
@@ -42,24 +43,27 @@ class _FakeDownloadService implements DownloadService {
   final int downloadedBytes;
 
   @override
-  Future<String> downloadFile({
+  Future<SavedFile> downloadFile({
     required String url,
     required String filename,
+    String? mimeType,
     DownloadProgressCallback? onProgress,
     CancelToken? cancelToken,
   }) async {
     onProgress?.call(downloadedBytes, downloadedBytes);
-    return '/tmp/$filename';
+    return SavedFile(
+      displayLocation: 'Downloads/Convertly',
+      uri: 'content://media/external/downloads/99',
+      name: filename,
+      sizeBytes: downloadedBytes,
+    );
   }
 
   @override
-  Future<void> openFile(String filePath) async {}
+  Future<void> openFile(SavedFile savedFile, {String? mimeType}) async {}
 
   @override
-  Future<void> shareFile({
-    required String filePath,
-    required String filename,
-  }) async {}
+  Future<void> shareFile(SavedFile savedFile, {String? mimeType}) async {}
 }
 
 PickedFileInfo _pdfFile(String name, {int sizeBytes = 2048}) => PickedFileInfo(
