@@ -207,53 +207,55 @@ void main() {
     },
   );
 
-  testWidgets('Golden locked card in Light, Dark, and 200% text scale', (
-    tester,
-  ) async {
-    for (final mode in ['light', 'dark', 'scale200']) {
-      final isDark = mode == 'dark';
-      final scale = mode == 'scale200' ? 2.0 : 1.0;
+  testWidgets(
+    'Golden locked card in Light, Dark, and 200% text scale',
+    tags: const ['golden'],
+    (tester) async {
+      for (final mode in ['light', 'dark', 'scale200']) {
+        final isDark = mode == 'dark';
+        final scale = mode == 'scale200' ? 2.0 : 1.0;
 
-      await tester.binding.setSurfaceSize(const Size(360, 180));
-      await tester.pumpWidget(
-        MaterialApp(
-          theme: isDark ? AppTheme.dark() : AppTheme.light(),
-          home: MediaQuery(
-            data: MediaQueryData(textScaler: TextScaler.linear(scale)),
-            child: Scaffold(
-              body: Padding(
-                padding: const EdgeInsets.all(16),
-                child: ToolAvailabilityCard(
-                  toolName: 'Office Converter',
-                  availability: const ToolAvailability(
-                    status: ToolAvailabilityStatus.needsInternet,
-                    executionClass: ToolExecutionClass.serverOnly,
-                    statusNote: 'Needs internet',
-                  ),
-                  onTap: () {},
-                  child: const Padding(
-                    padding: EdgeInsets.all(16),
-                    child: Row(
-                      children: [
-                        Icon(Icons.description),
-                        SizedBox(width: 12),
-                        Expanded(child: Text('Office Converter')),
-                      ],
+        await tester.binding.setSurfaceSize(const Size(360, 180));
+        await tester.pumpWidget(
+          MaterialApp(
+            theme: isDark ? AppTheme.dark() : AppTheme.light(),
+            home: MediaQuery(
+              data: MediaQueryData(textScaler: TextScaler.linear(scale)),
+              child: Scaffold(
+                body: Padding(
+                  padding: const EdgeInsets.all(16),
+                  child: ToolAvailabilityCard(
+                    toolName: 'Office Converter',
+                    availability: const ToolAvailability(
+                      status: ToolAvailabilityStatus.needsInternet,
+                      executionClass: ToolExecutionClass.serverOnly,
+                      statusNote: 'Needs internet',
+                    ),
+                    onTap: () {},
+                    child: const Padding(
+                      padding: EdgeInsets.all(16),
+                      child: Row(
+                        children: [
+                          Icon(Icons.description),
+                          SizedBox(width: 12),
+                          Expanded(child: Text('Office Converter')),
+                        ],
+                      ),
                     ),
                   ),
                 ),
               ),
             ),
           ),
-        ),
-      );
-      await tester.pumpAndSettle();
+        );
+        await tester.pumpAndSettle();
 
-      await expectLater(
-        find.byType(Scaffold),
-        matchesGoldenFile('../../goldens/files/locked_card_$mode.png'),
-      );
-    }
-    await tester.binding.setSurfaceSize(null);
-  });
+        await expectLater(
+          find.byType(Scaffold),
+          matchesGoldenFile('../../goldens/files/locked_card_$mode.png'),
+        );
+      }
+      await tester.binding.setSurfaceSize(null);
+    },
+  );
 }

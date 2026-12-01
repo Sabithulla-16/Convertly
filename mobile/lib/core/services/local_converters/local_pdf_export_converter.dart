@@ -242,10 +242,40 @@ abstract final class LocalPdfExportConverter {
 
   static String _extractFallbackText(Uint8List bytes) {
     final raw = latin1.decode(bytes);
-    final matches = RegExp(r'\(([^()\\]*(?:\\.[^()\\]*)*)\)\s*Tj')
-        .allMatches(raw)
+    final matches = _extractTjText(raw);
+    if (matches.isNotEmpty) return matches.join('\n');
+
+    // Also inspect FlateDecode-compressed PDF streams.
+    final extracted = <String>[];
+    var searchFrom = 0;
+    while (true) {
+      final streamIdx = raw.indexOf('stream', searchFrom);
+      if (streamIdx == -1) break;
+      var dataStart = streamIdx + 6;
+      if (dataStart < bytes.length && bytes[dataStart] == 0x0D) dataStart++;
+      if (dataStart < bytes.length && bytes[dataStart] == 0x0A) dataStart++;
+      final endIdx = raw.indexOf('endstream', dataStart);
+      if (endIdx == -1) break;
+      var dataEnd = endIdx;
+      if (dataEnd > dataStart && bytes[dataEnd - 1] == 0x0A) dataEnd--;
+      if (dataEnd > dataStart && bytes[dataEnd - 1] == 0x0D) dataEnd--;
+      if (dataEnd > dataStart) {
+        try {
+          final inflated = zlib.decode(bytes.sublist(dataStart, dataEnd));
+          extracted.addAll(_extractTjText(latin1.decode(inflated)));
+        } on Object {
+          // Ignore non-zlib or malformed streams in fallback mode.
+        }
+      }
+      searchFrom = endIdx + 9;
+    }
+    return extracted.join('\n');
+  }
+
+  static List<String> _extractTjText(String content) {
+    return RegExp(r'\(([^()\\]*(?:\\.[^()\\]*)*)\)\s*Tj')
+        .allMatches(content)
         .map((m) => m.group(1)!.replaceAll(r'\(', '(').replaceAll(r'\)', ')'))
         .toList();
-    return matches.join('\n');
   }
 }
