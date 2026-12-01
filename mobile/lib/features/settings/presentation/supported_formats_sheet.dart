@@ -70,7 +70,8 @@ class _SupportedFormatsSheetState extends ConsumerState<SupportedFormatsSheet> {
       final list = grouped[category];
       if (list == null || list.isEmpty) continue;
       list.sort(
-        (a, b) => '${a.source}->${a.target}'.compareTo('${b.source}->${b.target}'),
+        (a, b) =>
+            '${a.source}->${a.target}'.compareTo('${b.source}->${b.target}'),
       );
       rows.add((header: _categoryLabel(category), pair: null));
       for (final p in list) {

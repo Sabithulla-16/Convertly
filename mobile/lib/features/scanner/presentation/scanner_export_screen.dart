@@ -372,9 +372,10 @@ class _ScannerExportScreenState extends ConsumerState<ScannerExportScreen> {
                             final sanitizedName =
                                 DeviceFileSaver.sanitizeFileName(
                                   value.text,
-                                  fallbackBase: ExportOptions.defaultNameForDate(
-                                    DateTime.now(),
-                                  ),
+                                  fallbackBase:
+                                      ExportOptions.defaultNameForDate(
+                                        DateTime.now(),
+                                      ),
                                 );
                             return _SummaryRow(
                               label: 'Name',
@@ -384,7 +385,8 @@ class _ScannerExportScreenState extends ConsumerState<ScannerExportScreen> {
                         ),
                         _SummaryRow(
                           label: 'Pages',
-                          value: '$pageCount ${pageCount == 1 ? 'page' : 'pages'}',
+                          value:
+                              '$pageCount ${pageCount == 1 ? 'page' : 'pages'}',
                         ),
                         _SummaryRow(
                           label: 'Format',

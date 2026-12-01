@@ -124,13 +124,16 @@ void main() {
       );
     });
 
-    test('routes Class B tools to RemoteEngine only when server tools enabled', () {
-      if (AppConfig.serverToolsEnabled) {
-        expect(router.route('docx', 'pdf'), same(remoteEngine));
-      } else {
-        expect(router.route('docx', 'pdf'), isNull);
-      }
-    });
+    test(
+      'routes Class B tools to RemoteEngine only when server tools enabled',
+      () {
+        if (AppConfig.serverToolsEnabled) {
+          expect(router.route('docx', 'pdf'), same(remoteEngine));
+        } else {
+          expect(router.route('docx', 'pdf'), isNull);
+        }
+      },
+    );
 
     test('returns null for unsupported pairs', () {
       expect(router.route('exe', 'pdf'), isNull);

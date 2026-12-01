@@ -44,8 +44,9 @@ class ScanSessionStorage {
     try {
       final root = await _cacheDirProvider();
       if (!root.existsSync()) return 0;
-      final activeName =
-          activeSessionId != null ? '$sessionPrefix$activeSessionId' : null;
+      final activeName = activeSessionId != null
+          ? '$sessionPrefix$activeSessionId'
+          : null;
       for (final entity in root.listSync()) {
         if (entity is! Directory) continue;
         final name = entity.path.split(Platform.pathSeparator).last;
@@ -66,13 +67,16 @@ class ScanSessionStorage {
 
   /// Copies the original image into [sessionDirPath], generates downscaled
   /// proxy and thumbnail files in a background isolate, and returns paths + dimensions.
-  Future<({
-    String originalPath,
-    String proxyPath,
-    String thumbPath,
-    int width,
-    int height,
-  })> ingestImage({
+  Future<
+    ({
+      String originalPath,
+      String proxyPath,
+      String thumbPath,
+      int width,
+      int height,
+    })
+  >
+  ingestImage({
     required String sourcePath,
     required String sessionDirPath,
     required String pageId,

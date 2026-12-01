@@ -52,16 +52,19 @@ class _FakeFileSaverPlatform implements FileSaverPlatform {
 
 void main() {
   group('DeviceFileSaver.sanitizeFileName', () {
-    test('strips path separators and reserved characters while keeping extension', () {
-      expect(
-        DeviceFileSaver.sanitizeFileName('../../evil:name*?.pdf'),
-        'evil_name__.pdf',
-      );
-      expect(
-        DeviceFileSaver.sanitizeFileName(r'folder\my<doc>|1.docx'),
-        'my_doc__1.docx',
-      );
-    });
+    test(
+      'strips path separators and reserved characters while keeping extension',
+      () {
+        expect(
+          DeviceFileSaver.sanitizeFileName('../../evil:name*?.pdf'),
+          'evil_name__.pdf',
+        );
+        expect(
+          DeviceFileSaver.sanitizeFileName(r'folder\my<doc>|1.docx'),
+          'my_doc__1.docx',
+        );
+      },
+    );
 
     test('falls back cleanly on empty or dot-only names', () {
       expect(DeviceFileSaver.sanitizeFileName('   ...   '), 'converted_file');
@@ -115,47 +118,56 @@ void main() {
       }
     });
 
-    test('saves temp file, resolves collisions, and supports open/share', () async {
-      final tempFile = File('${tempDir.path}/sample.pdf');
-      await tempFile.writeAsBytes([1, 2, 3, 4, 5]);
+    test(
+      'saves temp file, resolves collisions, and supports open/share',
+      () async {
+        final tempFile = File('${tempDir.path}/sample.pdf');
+        await tempFile.writeAsBytes([1, 2, 3, 4, 5]);
 
-      final first = await saver.saveFile(
-        tempFilePath: tempFile.path,
-        displayName: 'my:report?.pdf',
-        mimeType: 'application/pdf',
-      );
-      expect(first.displayLocation, 'Downloads/Convertly');
-      expect(first.feedbackMessage, 'Saved to Downloads/Convertly');
-      expect(first.name, 'my_report_.pdf');
-      expect(first.sizeBytes, 5);
+        final first = await saver.saveFile(
+          tempFilePath: tempFile.path,
+          displayName: 'my:report?.pdf',
+          mimeType: 'application/pdf',
+        );
+        expect(first.displayLocation, 'Downloads/Convertly');
+        expect(first.feedbackMessage, 'Saved to Downloads/Convertly');
+        expect(first.name, 'my_report_.pdf');
+        expect(first.sizeBytes, 5);
 
-      final second = await saver.saveFile(
-        tempFilePath: tempFile.path,
-        displayName: 'my:report?.pdf',
-        mimeType: 'application/pdf',
-      );
-      expect(second.name, 'my_report_ (1).pdf');
+        final second = await saver.saveFile(
+          tempFilePath: tempFile.path,
+          displayName: 'my:report?.pdf',
+          mimeType: 'application/pdf',
+        );
+        expect(second.name, 'my_report_ (1).pdf');
 
-      await saver.openFile(second);
-      await saver.shareFile(second);
-      expect(fakePlatform.openedUris, [second.uri]);
-      expect(fakePlatform.sharedUris, [second.uri]);
-    });
+        await saver.openFile(second);
+        await saver.shareFile(second);
+        expect(fakePlatform.openedUris, [second.uri]);
+        expect(fakePlatform.sharedUris, [second.uri]);
+      },
+    );
 
-    test('saveMultipleFiles writes numbered names into the same folder', () async {
-      final f1 = File('${tempDir.path}/p1.jpg')..writeAsBytesSync([1, 2]);
-      final f2 = File('${tempDir.path}/p2.jpg')..writeAsBytesSync([3, 4, 5]);
+    test(
+      'saveMultipleFiles writes numbered names into the same folder',
+      () async {
+        final f1 = File('${tempDir.path}/p1.jpg')..writeAsBytesSync([1, 2]);
+        final f2 = File('${tempDir.path}/p2.jpg')..writeAsBytesSync([3, 4, 5]);
 
-      final saved = await saver.saveMultipleFiles(
-        tempFilePaths: [f1.path, f2.path],
-        baseDisplayName: 'scan.pdf',
-        extension: 'jpg',
-        mimeType: 'image/jpeg',
-      );
+        final saved = await saver.saveMultipleFiles(
+          tempFilePaths: [f1.path, f2.path],
+          baseDisplayName: 'scan.pdf',
+          extension: 'jpg',
+          mimeType: 'image/jpeg',
+        );
 
-      expect(saved.map((s) => s.name).toList(), ['scan_1.jpg', 'scan_2.jpg']);
-      expect(saved.every((s) => s.displayLocation == 'Downloads/Convertly'), isTrue);
-    });
+        expect(saved.map((s) => s.name).toList(), ['scan_1.jpg', 'scan_2.jpg']);
+        expect(
+          saved.every((s) => s.displayLocation == 'Downloads/Convertly'),
+          isTrue,
+        );
+      },
+    );
 
     test('throws LocalUnreadableFileError when temp file is missing', () async {
       await expectLater(
@@ -169,7 +181,8 @@ void main() {
     });
 
     test('propagates friendly storage errors', () async {
-      final tempFile = File('${tempDir.path}/sample.pdf')..writeAsBytesSync([1]);
+      final tempFile = File('${tempDir.path}/sample.pdf')
+        ..writeAsBytesSync([1]);
 
       fakePlatform.errorToThrow = const StorageFullError();
       await expectLater(

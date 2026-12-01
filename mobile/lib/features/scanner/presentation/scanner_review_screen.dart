@@ -523,7 +523,9 @@ class _EmptyReviewView extends StatelessWidget {
             const SizedBox(height: AppSpacing.sm),
             Text(
               'Capture or import at least one page to review and export.',
-              style: textTheme.bodyMedium?.copyWith(color: colors.secondaryText),
+              style: textTheme.bodyMedium?.copyWith(
+                color: colors.secondaryText,
+              ),
               textAlign: TextAlign.center,
             ),
             const SizedBox(height: AppSpacing.lg),

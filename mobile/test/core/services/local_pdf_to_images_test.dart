@@ -133,70 +133,73 @@ void main() {
     );
   });
 
-  testWidgets('ConversionSetupScreen renders PDF-to-JPG options in Light & Dark', (
-    tester,
-  ) async {
-    SharedPreferences.setMockInitialValues({});
-    final prefs = await SharedPreferences.getInstance();
-    const catalog = FormatsCatalog(
-      pairs: [
-        FormatPair(
-          source: 'pdf',
-          target: 'jpg',
-          converter: 'local',
-          maxSizeMb: 50,
-        ),
-      ],
-      bySource: {
-        'pdf': ['jpg'],
-      },
-      totalPairs: 1,
-    );
-    final formatsService = FormatsService(
-      repository: FakeFormatsRepository(catalog: catalog),
-      prefs: prefs,
-    );
-    await formatsService.refresh();
+  testWidgets(
+    'ConversionSetupScreen renders PDF-to-JPG options in Light & Dark',
+    (
+      tester,
+    ) async {
+      SharedPreferences.setMockInitialValues({});
+      final prefs = await SharedPreferences.getInstance();
+      const catalog = FormatsCatalog(
+        pairs: [
+          FormatPair(
+            source: 'pdf',
+            target: 'jpg',
+            converter: 'local',
+            maxSizeMb: 50,
+          ),
+        ],
+        bySource: {
+          'pdf': ['jpg'],
+        },
+        totalPairs: 1,
+      );
+      final formatsService = FormatsService(
+        repository: FakeFormatsRepository(catalog: catalog),
+        prefs: prefs,
+      );
+      await formatsService.refresh();
 
-    final pdfFile = PickedFileInfo(
-      filename: 'slides.pdf',
-      sizeBytes: 2048,
-      declaredExtension: 'pdf',
-      headerBytes: const [0x25, 0x50, 0x44, 0x46],
-      contentType: 'application/pdf',
-      openStream: () => const Stream.empty(),
-    );
+      final pdfFile = PickedFileInfo(
+        filename: 'slides.pdf',
+        sizeBytes: 2048,
+        declaredExtension: 'pdf',
+        headerBytes: const [0x25, 0x50, 0x44, 0x46],
+        contentType: 'application/pdf',
+        openStream: () => const Stream.empty(),
+      );
 
-    for (final theme in [AppTheme.light(), AppTheme.dark()]) {
-      await tester.pumpWidget(
-        ProviderScope(
-          key: UniqueKey(),
-          overrides: [
-            sharedPreferencesProvider.overrideWithValue(prefs),
-            formatsServiceProvider.overrideWithValue(formatsService),
-            formatsCatalogProvider.overrideWith(
-              (ref) => FormatsCatalogNotifier(formatsService),
-            ),
-          ],
-          child: MaterialApp(
-            theme: theme,
-            home: ConversionSetupScreen(
-              initialFile: pdfFile,
-              preselectedSource: 'pdf',
-              preselectedTarget: 'jpg',
+      for (final theme in [AppTheme.light(), AppTheme.dark()]) {
+        await tester.pumpWidget(
+          ProviderScope(
+            key: UniqueKey(),
+            overrides: [
+              sharedPreferencesProvider.overrideWithValue(prefs),
+              formatsServiceProvider.overrideWithValue(formatsService),
+              formatsCatalogProvider.overrideWith(
+                (ref) => FormatsCatalogNotifier(formatsService),
+              ),
+            ],
+            child: MaterialApp(
+              theme: theme,
+              home: ConversionSetupScreen(
+                initialFile: pdfFile,
+                preselectedSource: 'pdf',
+                preselectedTarget: 'jpg',
+              ),
             ),
           ),
-        ),
-      );
-      await tester.pumpAndSettle();
+        );
+        await tester.pumpAndSettle();
 
-      await tester.tap(find.text('Options'));
-      await tester.pumpAndSettle();
+        await tester.tap(find.text('Options'));
+        await tester.pumpAndSettle();
 
-      expect(find.text('All pages'), findsOneWidget);
-      expect(find.text('Page range'), findsOneWidget);
-      expect(find.text('150 DPI'), findsOneWidget);
-      expect(find.text('JPG quality'), findsOneWidget);
-    }
-  });
+        expect(find.text('All pages'), findsOneWidget);
+        expect(find.text('Page range'), findsOneWidget);
+        expect(find.text('150 DPI'), findsOneWidget);
+        expect(find.text('JPG quality'), findsOneWidget);
+      }
+    },
+  );
 }

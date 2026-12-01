@@ -231,9 +231,7 @@ class ScannerController extends StateNotifier<ScannerSessionState> {
     if (index < 0 || index >= pages.length) return;
     final removed = pages.removeAt(index);
     unawaited(_deletePageFiles(removed));
-    final nextSelected = pages.isEmpty
-        ? 0
-        : index.clamp(0, pages.length - 1);
+    final nextSelected = pages.isEmpty ? 0 : index.clamp(0, pages.length - 1);
     state = ScannerSessionActive(
       session: current.session.copyWith(pages: pages),
       selectedPageIndex: nextSelected,

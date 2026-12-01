@@ -62,7 +62,9 @@ class _SplashScreenState extends ConsumerState<SplashScreen> {
     }
     if (!AppConfig.serverToolsEnabled) {
       unawaited(
-        ref.read(conversionControllerProvider.notifier).resumePersistedJobIfAny(),
+        ref
+            .read(conversionControllerProvider.notifier)
+            .resumePersistedJobIfAny(),
       );
     }
     context.go(AppRoutes.home);

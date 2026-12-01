@@ -34,7 +34,8 @@ enum ScanQualityPreset {
     label: 'High',
     maxEdgePx: ScanLimits.highMaxEdgePx,
     jpegQuality: ScanLimits.highJpegQuality,
-  );
+  )
+  ;
 
   const ScanQualityPreset({
     required this.label,
@@ -50,7 +51,8 @@ enum ScanQualityPreset {
 enum PdfPageSize {
   auto(label: 'Auto'),
   a4(label: 'A4'),
-  letter(label: 'Letter');
+  letter(label: 'Letter')
+  ;
 
   const PdfPageSize({required this.label});
 
@@ -60,7 +62,8 @@ enum PdfPageSize {
 enum ScanExportFormat {
   pdf(label: 'PDF', extension: 'pdf', mimeType: 'application/pdf'),
   jpg(label: 'JPG', extension: 'jpg', mimeType: 'image/jpeg'),
-  png(label: 'PNG', extension: 'png', mimeType: 'image/png');
+  png(label: 'PNG', extension: 'png', mimeType: 'image/png')
+  ;
 
   const ScanExportFormat({
     required this.label,
@@ -83,7 +86,8 @@ enum ScanFilter {
   receipt(label: 'Receipt'),
   warm(label: 'Warm'),
   blackAndWhite(label: 'B&W'),
-  grayscale(label: 'Grayscale');
+  grayscale(label: 'Grayscale')
+  ;
 
   const ScanFilter({required this.label});
 
@@ -221,8 +225,7 @@ class ScanQuad {
       bottomLeft == other.bottomLeft;
 
   @override
-  int get hashCode =>
-      Object.hash(topLeft, topRight, bottomRight, bottomLeft);
+  int get hashCode => Object.hash(topLeft, topRight, bottomRight, bottomLeft);
 }
 
 /// Non-destructive edit parameters for a single scanned page.
@@ -470,7 +473,8 @@ final class ScanExportInProgress extends ScanExportState {
   final int currentPage;
   final int totalPages;
 
-  double get fraction => totalPages > 0 ? (currentPage / totalPages).clamp(0, 1) : 0;
+  double get fraction =>
+      totalPages > 0 ? (currentPage / totalPages).clamp(0, 1) : 0;
 }
 
 final class ScanExportSuccess extends ScanExportState {

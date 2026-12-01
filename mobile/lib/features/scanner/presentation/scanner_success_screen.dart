@@ -60,7 +60,9 @@ class _ScannerSuccessScreenState extends ConsumerState<ScannerSuccessScreen> {
             .shareFile(res.savedFiles.first, mimeType: res.format.mimeType);
       } else if (!Platform.isAndroid) {
         final xFiles = res.savedFiles
-            .map((f) => XFile(f.uri, name: f.name, mimeType: res.format.mimeType))
+            .map(
+              (f) => XFile(f.uri, name: f.name, mimeType: res.format.mimeType),
+            )
             .toList();
         await SharePlus.instance.share(
           ShareParams(files: xFiles, text: 'Scanned with Convertly'),

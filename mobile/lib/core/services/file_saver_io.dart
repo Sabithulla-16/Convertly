@@ -100,9 +100,9 @@ class _IoFileSaverPlatform implements FileSaverPlatform {
 
     final finalName = DeviceFileSaver.resolveCollision(
       displayName,
-      (candidate) =>
-          File('${targetDir.path}${Platform.pathSeparator}$candidate')
-              .existsSync(),
+      (candidate) => File(
+        '${targetDir.path}${Platform.pathSeparator}$candidate',
+      ).existsSync(),
     );
     final destFile = File(
       '${targetDir.path}${Platform.pathSeparator}$finalName',

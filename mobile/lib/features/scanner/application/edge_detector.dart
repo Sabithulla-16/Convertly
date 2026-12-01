@@ -39,10 +39,13 @@ class OpenCvEdgeDetector implements EdgeDetector {
   @override
   Future<ScanQuad> detectFromFile(String imagePath) async {
     try {
-      final openCvResult = await (_openCvRunner != null
-              ? _openCvRunner(imagePath)
-              : Isolate.run(() => _detectWithOpenCv(imagePath, targetLongEdge)))
-          .timeout(timeout);
+      final openCvResult =
+          await (_openCvRunner != null
+                  ? _openCvRunner(imagePath)
+                  : Isolate.run(
+                      () => _detectWithOpenCv(imagePath, targetLongEdge),
+                    ))
+              .timeout(timeout);
       if (openCvResult != null && openCvResult.isValidConvex(minArea: 0.10)) {
         return openCvResult;
       }
@@ -180,8 +183,7 @@ class GradientEdgeDetector implements EdgeDetector {
           for (var x = 0; x < w; x++) {
             final p = resized.getPixel(x, y);
             luma[y * w + x] =
-                ((p.r.toInt() * 77 + p.g.toInt() * 150 + p.b.toInt() * 29) >>
-                        8)
+                ((p.r.toInt() * 77 + p.g.toInt() * 150 + p.b.toInt() * 29) >> 8)
                     .clamp(0, 255);
           }
         }

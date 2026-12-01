@@ -145,8 +145,7 @@ class _ConversionResultScreenState
           )
         : job.originalFilename;
     final outExt =
-        job.outputPath != null &&
-            job.outputPath!.toLowerCase().endsWith('.zip')
+        job.outputPath != null && job.outputPath!.toLowerCase().endsWith('.zip')
         ? 'zip'
         : job.targetFormat;
     return '$stem.$outExt';

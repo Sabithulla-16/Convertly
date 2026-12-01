@@ -61,131 +61,152 @@ void main() {
     }
   });
 
-  test('ScanRecordStore caps at 30 records, cleans old thumbnails, handles corrupt JSON, and keeps saved files on remove', () async {
-    final store = ScanRecordStore(supportDirProvider: () async => supportRoot);
-
-    // Corrupt JSON returns empty gracefully.
-    File('${supportRoot.path}/recent_scans.json').writeAsStringSync('{corrupt');
-    expect(await store.loadRecords(), isEmpty);
-
-    final thumbSrc = File('${supportRoot.path}/src_thumb.jpg')
-      ..writeAsBytesSync([1, 2, 3]);
-    final savedDoc = File('${supportRoot.path}/real_saved.pdf')
-      ..writeAsBytesSync([9, 8, 7]);
-
-    for (var i = 0; i < 32; i++) {
-      await store.addRecord(
-        ScanRecord(
-          id: 'rec_$i',
-          name: 'Scan $i.pdf',
-          format: 'pdf',
-          pageCount: 1,
-          sizeBytes: 100,
-          createdAt: DateTime(2026, 12),
-          uri: savedDoc.path,
-          displayLocation: 'Downloads/Convertly',
-        ),
-        sourceThumbPath: thumbSrc.path,
+  test(
+    'ScanRecordStore caps at 30 records, cleans old thumbnails, handles corrupt JSON, and keeps saved files on remove',
+    () async {
+      final store = ScanRecordStore(
+        supportDirProvider: () async => supportRoot,
       );
-    }
 
-    final loaded = await store.loadRecords();
-    expect(loaded.length, 30);
-    expect(loaded.first.id, 'rec_31');
-    // Oldest 2 records (rec_0, rec_1) and their thumbnails were deleted.
-    expect(File('${supportRoot.path}/scan_thumbs/rec_0.jpg').existsSync(), isFalse);
-    expect(File('${supportRoot.path}/scan_thumbs/rec_31.jpg').existsSync(), isTrue);
+      // Corrupt JSON returns empty gracefully.
+      File(
+        '${supportRoot.path}/recent_scans.json',
+      ).writeAsStringSync('{corrupt');
+      expect(await store.loadRecords(), isEmpty);
 
-    // Removing a record removes its thumbnail but does NOT delete savedDoc.
-    await store.removeRecord('rec_31');
-    expect(File('${supportRoot.path}/scan_thumbs/rec_31.jpg').existsSync(), isFalse);
-    expect(savedDoc.existsSync(), isTrue);
-  });
+      final thumbSrc = File('${supportRoot.path}/src_thumb.jpg')
+        ..writeAsBytesSync([1, 2, 3]);
+      final savedDoc = File('${supportRoot.path}/real_saved.pdf')
+        ..writeAsBytesSync([9, 8, 7]);
 
-  testWidgets('ScannerHomeScreen renders empty, list, missing-file dialog in Light, Dark, and 200% text', (
-    tester,
-  ) async {
-    SharedPreferences.setMockInitialValues({});
-    final prefs = await SharedPreferences.getInstance();
-    final store = ScanRecordStore(supportDirProvider: () async => supportRoot);
-
-    // Empty state
-    await tester.pumpWidget(
-      ProviderScope(
-        key: UniqueKey(),
-        overrides: [
-          sharedPreferencesProvider.overrideWithValue(prefs),
-          scanRecordStoreProvider.overrideWithValue(store),
-          fileSaverProvider.overrideWithValue(_MissingFileSaver()),
-        ],
-        child: MaterialApp(
-          theme: AppTheme.light(),
-          home: const MediaQuery(
-            data: MediaQueryData(textScaler: TextScaler.linear(2)),
-            child: ScannerHomeScreen(),
+      for (var i = 0; i < 32; i++) {
+        await store.addRecord(
+          ScanRecord(
+            id: 'rec_$i',
+            name: 'Scan $i.pdf',
+            format: 'pdf',
+            pageCount: 1,
+            sizeBytes: 100,
+            createdAt: DateTime(2026, 12),
+            uri: savedDoc.path,
+            displayLocation: 'Downloads/Convertly',
           ),
-        ),
-      ),
-    );
-    await tester.runAsync(
-      () => Future<void>.delayed(const Duration(milliseconds: 50)),
-    );
-    await tester.pump();
+          sourceThumbPath: thumbSrc.path,
+        );
+      }
 
-    expect(find.text('Scan with Camera'), findsOneWidget);
-    expect(find.text('Upload from Gallery'), findsOneWidget);
-    await tester.scrollUntilVisible(find.text('No recent scans yet'), 120);
-    expect(find.text('No recent scans yet'), findsOneWidget);
-
-    // Add 1 record and verify list + missing-file prompt in Light & Dark
-    await tester.runAsync(() async {
-      await store.addRecord(
-        ScanRecord(
-          id: 'r1',
-          name: 'Tax Receipt.pdf',
-          format: 'pdf',
-          pageCount: 3,
-          sizeBytes: 4096,
-          createdAt: DateTime(2026, 12),
-          uri: '/missing/Tax Receipt.pdf',
-          displayLocation: 'Downloads/Convertly',
-        ),
+      final loaded = await store.loadRecords();
+      expect(loaded.length, 30);
+      expect(loaded.first.id, 'rec_31');
+      // Oldest 2 records (rec_0, rec_1) and their thumbnails were deleted.
+      expect(
+        File('${supportRoot.path}/scan_thumbs/rec_0.jpg').existsSync(),
+        isFalse,
       );
-    });
+      expect(
+        File('${supportRoot.path}/scan_thumbs/rec_31.jpg').existsSync(),
+        isTrue,
+      );
 
-    for (final theme in [AppTheme.light(), AppTheme.dark()]) {
-      final notifier = RecentScansNotifier(store);
-      await tester.runAsync(notifier.refresh);
+      // Removing a record removes its thumbnail but does NOT delete savedDoc.
+      await store.removeRecord('rec_31');
+      expect(
+        File('${supportRoot.path}/scan_thumbs/rec_31.jpg').existsSync(),
+        isFalse,
+      );
+      expect(savedDoc.existsSync(), isTrue);
+    },
+  );
 
+  testWidgets(
+    'ScannerHomeScreen renders empty, list, missing-file dialog in Light, Dark, and 200% text',
+    (
+      tester,
+    ) async {
+      SharedPreferences.setMockInitialValues({});
+      final prefs = await SharedPreferences.getInstance();
+      final store = ScanRecordStore(
+        supportDirProvider: () async => supportRoot,
+      );
+
+      // Empty state
       await tester.pumpWidget(
         ProviderScope(
           key: UniqueKey(),
           overrides: [
             sharedPreferencesProvider.overrideWithValue(prefs),
             scanRecordStoreProvider.overrideWithValue(store),
-            recentScansProvider.overrideWith((ref) => notifier),
             fileSaverProvider.overrideWithValue(_MissingFileSaver()),
           ],
           child: MaterialApp(
-            theme: theme,
-            home: const ScannerHomeScreen(),
+            theme: AppTheme.light(),
+            home: const MediaQuery(
+              data: MediaQueryData(textScaler: TextScaler.linear(2)),
+              child: ScannerHomeScreen(),
+            ),
           ),
         ),
       );
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 50)),
+      );
       await tester.pump();
 
-      expect(find.text('Convertly'), findsOneWidget);
-      expect(find.text('Tax Receipt.pdf'), findsOneWidget);
-      if (theme.brightness == Brightness.dark) {
-        final nameWidget = tester.widget<Text>(find.text('Tax Receipt.pdf'));
-        expect(nameWidget.style?.color, AppColors.dark.primaryText);
+      expect(find.text('Scan with Camera'), findsOneWidget);
+      expect(find.text('Upload from Gallery'), findsOneWidget);
+      await tester.scrollUntilVisible(find.text('No recent scans yet'), 120);
+      expect(find.text('No recent scans yet'), findsOneWidget);
+
+      // Add 1 record and verify list + missing-file prompt in Light & Dark
+      await tester.runAsync(() async {
+        await store.addRecord(
+          ScanRecord(
+            id: 'r1',
+            name: 'Tax Receipt.pdf',
+            format: 'pdf',
+            pageCount: 3,
+            sizeBytes: 4096,
+            createdAt: DateTime(2026, 12),
+            uri: '/missing/Tax Receipt.pdf',
+            displayLocation: 'Downloads/Convertly',
+          ),
+        );
+      });
+
+      for (final theme in [AppTheme.light(), AppTheme.dark()]) {
+        final notifier = RecentScansNotifier(store);
+        await tester.runAsync(notifier.refresh);
+
+        await tester.pumpWidget(
+          ProviderScope(
+            key: UniqueKey(),
+            overrides: [
+              sharedPreferencesProvider.overrideWithValue(prefs),
+              scanRecordStoreProvider.overrideWithValue(store),
+              recentScansProvider.overrideWith((ref) => notifier),
+              fileSaverProvider.overrideWithValue(_MissingFileSaver()),
+            ],
+            child: MaterialApp(
+              theme: theme,
+              home: const ScannerHomeScreen(),
+            ),
+          ),
+        );
+        await tester.pump();
+
+        expect(find.text('Convertly'), findsOneWidget);
+        expect(find.text('Tax Receipt.pdf'), findsOneWidget);
+        if (theme.brightness == Brightness.dark) {
+          final nameWidget = tester.widget<Text>(find.text('Tax Receipt.pdf'));
+          expect(nameWidget.style?.color, AppColors.dark.primaryText);
+        }
+        await tester.tap(find.text('Tax Receipt.pdf'));
+        await tester.pumpAndSettle();
+        expect(find.text('File not found'), findsOneWidget);
+        expect(find.text('Remove from list'), findsOneWidget);
+        await tester.tap(find.text('Cancel'));
+        await tester.pumpAndSettle();
       }
-      await tester.tap(find.text('Tax Receipt.pdf'));
-      await tester.pumpAndSettle();
-      expect(find.text('File not found'), findsOneWidget);
-      expect(find.text('Remove from list'), findsOneWidget);
-      await tester.tap(find.text('Cancel'));
-      await tester.pumpAndSettle();
-    }
-  });
+    },
+  );
 }

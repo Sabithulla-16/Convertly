@@ -66,7 +66,10 @@ abstract final class ScanImageProcessor {
         img.encodeJpg(editedPreview, quality: 86),
         flush: true,
       );
-      final thumb = _downscaleIfNeeded(editedPreview, ScanLimits.thumbMaxEdgePx);
+      final thumb = _downscaleIfNeeded(
+        editedPreview,
+        ScanLimits.thumbMaxEdgePx,
+      );
       await File(newThumbPath).writeAsBytes(
         img.encodeJpg(thumb, quality: 78),
         flush: true,
@@ -535,10 +538,26 @@ abstract final class ScanImageProcessor {
       contrast: contrast,
     );
     return <double>[
-      p.scale, 0, 0, 0, p.offset,
-      0, p.scale, 0, 0, p.offset,
-      0, 0, p.scale, 0, p.offset,
-      0, 0, 0, 1, 0,
+      p.scale,
+      0,
+      0,
+      0,
+      p.offset,
+      0,
+      p.scale,
+      0,
+      0,
+      p.offset,
+      0,
+      0,
+      p.scale,
+      0,
+      p.offset,
+      0,
+      0,
+      0,
+      1,
+      0,
     ];
   }
 

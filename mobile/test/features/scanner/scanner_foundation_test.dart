@@ -67,82 +67,95 @@ void main() {
     expect(bowtie.isValidConvex(), isFalse);
   });
 
-  test('PageEdit.applyAppearanceFrom copies filter/brightness/contrast/rotation but keeps corners', () {
-    const pageCorners = ScanQuad(
-      topLeft: ScanPoint(0.1, 0.1),
-      topRight: ScanPoint(0.9, 0.1),
-      bottomRight: ScanPoint(0.9, 0.9),
-      bottomLeft: ScanPoint(0.1, 0.9),
-    );
-    const pageEdit = PageEdit(corners: pageCorners);
-    const sourceEdit = PageEdit(
-      rotationQuarterTurns: 1,
-      filter: ScanFilter.blackAndWhite,
-      brightness: 0.25,
-      contrast: -0.15,
-    );
+  test(
+    'PageEdit.applyAppearanceFrom copies filter/brightness/contrast/rotation but keeps corners',
+    () {
+      const pageCorners = ScanQuad(
+        topLeft: ScanPoint(0.1, 0.1),
+        topRight: ScanPoint(0.9, 0.1),
+        bottomRight: ScanPoint(0.9, 0.9),
+        bottomLeft: ScanPoint(0.1, 0.9),
+      );
+      const pageEdit = PageEdit(corners: pageCorners);
+      const sourceEdit = PageEdit(
+        rotationQuarterTurns: 1,
+        filter: ScanFilter.blackAndWhite,
+        brightness: 0.25,
+        contrast: -0.15,
+      );
 
-    final updated = pageEdit.applyAppearanceFrom(sourceEdit);
-    expect(updated.corners, pageCorners);
-    expect(updated.rotationQuarterTurns, 1);
-    expect(updated.filter, ScanFilter.blackAndWhite);
-    expect(updated.brightness, closeTo(0.25, 1e-6));
-    expect(updated.contrast, closeTo(-0.15, 1e-6));
-  });
+      final updated = pageEdit.applyAppearanceFrom(sourceEdit);
+      expect(updated.corners, pageCorners);
+      expect(updated.rotationQuarterTurns, 1);
+      expect(updated.filter, ScanFilter.blackAndWhite);
+      expect(updated.brightness, closeTo(0.25, 1e-6));
+      expect(updated.contrast, closeTo(-0.15, 1e-6));
+    },
+  );
 
-  test('ScanSessionStorage cleans up orphaned session folders on startup', () async {
-    final storage = ScanSessionStorage(cacheDirProvider: () async => cacheRoot);
-    final oldDir = await storage.createSessionDir('old_123');
-    final activeDir = await storage.createSessionDir('active_456');
-    expect(oldDir.existsSync(), isTrue);
-    expect(activeDir.existsSync(), isTrue);
+  test(
+    'ScanSessionStorage cleans up orphaned session folders on startup',
+    () async {
+      final storage = ScanSessionStorage(
+        cacheDirProvider: () async => cacheRoot,
+      );
+      final oldDir = await storage.createSessionDir('old_123');
+      final activeDir = await storage.createSessionDir('active_456');
+      expect(oldDir.existsSync(), isTrue);
+      expect(activeDir.existsSync(), isTrue);
 
-    final removed = await storage.cleanupOrphanedSessions(
-      activeSessionId: 'active_456',
-    );
-    expect(removed, 1);
-    expect(oldDir.existsSync(), isFalse);
-    expect(activeDir.existsSync(), isTrue);
-  });
+      final removed = await storage.cleanupOrphanedSessions(
+        activeSessionId: 'active_456',
+      );
+      expect(removed, 1);
+      expect(oldDir.existsSync(), isFalse);
+      expect(activeDir.existsSync(), isTrue);
+    },
+  );
 
-  test('ScannerController ingests, reorders, enforces 30-page cap, exports PDF via FileSaver, and cleans temp dir', () async {
-    SharedPreferences.setMockInitialValues({});
-    final prefs = await SharedPreferences.getInstance();
-    final storage = ScanSessionStorage(cacheDirProvider: () async => cacheRoot);
-    final fakePlatform = _FakePlatform();
-    final controller = ScannerController(
-      storage: storage,
-      edgeDetector: const GradientEdgeDetector(),
-      fileSaver: DeviceFileSaver(platformAdapter: fakePlatform),
-      prefs: prefs,
-    );
+  test(
+    'ScannerController ingests, reorders, enforces 30-page cap, exports PDF via FileSaver, and cleans temp dir',
+    () async {
+      SharedPreferences.setMockInitialValues({});
+      final prefs = await SharedPreferences.getInstance();
+      final storage = ScanSessionStorage(
+        cacheDirProvider: () async => cacheRoot,
+      );
+      final fakePlatform = _FakePlatform();
+      final controller = ScannerController(
+        storage: storage,
+        edgeDetector: const GradientEdgeDetector(),
+        fileSaver: DeviceFileSaver(platformAdapter: fakePlatform),
+        prefs: prefs,
+      );
 
-    final sampleImg = img.Image(width: 80, height: 100);
-    img.fill(sampleImg, color: img.ColorRgb8(240, 240, 240));
-    final samplePath = '${cacheRoot.path}/sample.jpg';
-    await File(samplePath).writeAsBytes(img.encodeJpg(sampleImg));
+      final sampleImg = img.Image(width: 80, height: 100);
+      img.fill(sampleImg, color: img.ColorRgb8(240, 240, 240));
+      final samplePath = '${cacheRoot.path}/sample.jpg';
+      await File(samplePath).writeAsBytes(img.encodeJpg(sampleImg));
 
-    expect(await controller.addPageFromFile(samplePath), isNotNull);
-    expect(await controller.addPageFromFile(samplePath), isNotNull);
+      expect(await controller.addPageFromFile(samplePath), isNotNull);
+      expect(await controller.addPageFromFile(samplePath), isNotNull);
 
-    final active = controller.state as ScannerSessionActive;
-    expect(active.session.pageCount, 2);
-    final sessionDir = active.session.tempDirPath;
-    expect(Directory(sessionDir).existsSync(), isTrue);
+      final active = controller.state as ScannerSessionActive;
+      expect(active.session.pageCount, 2);
+      final sessionDir = active.session.tempDirPath;
+      expect(Directory(sessionDir).existsSync(), isTrue);
 
-    final exportRes = await controller.exportDocument(
-      const ExportOptions(
-        name: 'My Scan',
-        quality: ScanQualityPreset.small,
-      ),
-    );
-    expect(exportRes, isA<ScanExportSuccess>());
-    final success = exportRes as ScanExportSuccess;
-    expect(success.savedFiles.single.name, 'My Scan.pdf');
-    expect(success.pageCount, 2);
-    expect(fakePlatform.saved.length, 1);
-    // Session temp dir cleaned up after save.
-    expect(Directory(sessionDir).existsSync(), isFalse);
-    controller.dispose();
-  });
+      final exportRes = await controller.exportDocument(
+        const ExportOptions(
+          name: 'My Scan',
+          quality: ScanQualityPreset.small,
+        ),
+      );
+      expect(exportRes, isA<ScanExportSuccess>());
+      final success = exportRes as ScanExportSuccess;
+      expect(success.savedFiles.single.name, 'My Scan.pdf');
+      expect(success.pageCount, 2);
+      expect(fakePlatform.saved.length, 1);
+      // Session temp dir cleaned up after save.
+      expect(Directory(sessionDir).existsSync(), isFalse);
+      controller.dispose();
+    },
+  );
 }

@@ -265,8 +265,8 @@ class _ScannerCameraScreenState extends ConsumerState<ScannerCameraScreen>
       if (!mounted) return;
       if (page == null) {
         final current = ref.read(scannerControllerProvider);
-        final msg = current is ScannerSessionActive &&
-                current.limitWarning != null
+        final msg =
+            current is ScannerSessionActive && current.limitWarning != null
             ? current.limitWarning!
             : 'Could not process captured photo. Please try again.';
         setState(() => _bannerError = msg);
@@ -660,7 +660,8 @@ class _ScannerCameraScreenState extends ConsumerState<ScannerCameraScreen>
                           label: 'Capture page',
                           child: InkWell(
                             key: const ValueKey('scanner_capture_button'),
-                            onTap: _status == ScannerCameraStatus.ready &&
+                            onTap:
+                                _status == ScannerCameraStatus.ready &&
                                     !isProcessing
                                 ? _capturePhoto
                                 : null,

@@ -109,153 +109,168 @@ void main() {
     }
   });
 
-  testWidgets('Capture applies FlashMode before takePicture, navigates to Crop, and resets on error', (
-    tester,
-  ) async {
-    SharedPreferences.setMockInitialValues({});
-    final prefs = await SharedPreferences.getInstance();
-    final storage = ScanSessionStorage(cacheDirProvider: () async => cacheRoot);
-    final controller = ScannerController(
-      storage: storage,
-      edgeDetector: _FixedDetector(),
-      fileSaver: DeviceFileSaver(platformAdapter: _NoOpPlatform()),
-      prefs: prefs,
-    );
-    final fakeCam = _FakeCameraAdapter(photoPath: samplePath);
-    final navigatedIds = <String>[];
+  testWidgets(
+    'Capture applies FlashMode before takePicture, navigates to Crop, and resets on error',
+    (
+      tester,
+    ) async {
+      SharedPreferences.setMockInitialValues({});
+      final prefs = await SharedPreferences.getInstance();
+      final storage = ScanSessionStorage(
+        cacheDirProvider: () async => cacheRoot,
+      );
+      final controller = ScannerController(
+        storage: storage,
+        edgeDetector: _FixedDetector(),
+        fileSaver: DeviceFileSaver(platformAdapter: _NoOpPlatform()),
+        prefs: prefs,
+      );
+      final fakeCam = _FakeCameraAdapter(photoPath: samplePath);
+      final navigatedIds = <String>[];
 
-    await tester.pumpWidget(
-      ProviderScope(
-        overrides: [
-          sharedPreferencesProvider.overrideWithValue(prefs),
-          scannerControllerProvider.overrideWith((ref) => controller),
-        ],
-        child: MaterialApp(
-          theme: AppTheme.light(),
-          home: ScannerCameraScreen(
-            debugInitialStatus: ScannerCameraStatus.ready,
-            cameraAdapterFactory: () async => fakeCam,
-            onNavigateToCrop: (id, {isNew = false}) async {
-              navigatedIds.add('$id:$isNew');
-            },
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            sharedPreferencesProvider.overrideWithValue(prefs),
+            scannerControllerProvider.overrideWith((ref) => controller),
+          ],
+          child: MaterialApp(
+            theme: AppTheme.light(),
+            home: ScannerCameraScreen(
+              debugInitialStatus: ScannerCameraStatus.ready,
+              cameraAdapterFactory: () async => fakeCam,
+              onNavigateToCrop: (id, {isNew = false}) async {
+                navigatedIds.add('$id:$isNew');
+              },
+            ),
           ),
         ),
-      ),
-    );
-    await tester.pump();
+      );
+      await tester.pump();
 
-    // Cycle flash Auto -> Always (On)
-    await tester.tap(find.byTooltip('Flash Auto'));
-    await tester.pump();
-    expect(find.byTooltip('Flash On'), findsOneWidget);
+      // Cycle flash Auto -> Always (On)
+      await tester.tap(find.byTooltip('Flash Auto'));
+      await tester.pump();
+      expect(find.byTooltip('Flash On'), findsOneWidget);
 
-    // Tap capture -> setFlashMode(always) called before takePicture -> navigates to Crop
-    await tester.runAsync(() async {
-      await tester.tap(find.byKey(const ValueKey('scanner_capture_button')));
-      for (var i = 0; i < 100 && navigatedIds.isEmpty; i++) {
+      // Tap capture -> setFlashMode(always) called before takePicture -> navigates to Crop
+      await tester.runAsync(() async {
+        await tester.tap(find.byKey(const ValueKey('scanner_capture_button')));
+        for (var i = 0; i < 100 && navigatedIds.isEmpty; i++) {
+          await Future<void>.delayed(const Duration(milliseconds: 50));
+        }
+      });
+      await tester.pump();
+
+      expect(
+        fakeCam.callLog,
+        containsAllInOrder(['setFlashMode:always', 'takePicture']),
+      );
+      expect(navigatedIds.length, 1);
+      expect(navigatedIds.first.endsWith(':true'), isTrue);
+
+      // Simulate takePicture error -> resets processing state & shows Retry
+      fakeCam.throwOnCapture = true;
+      await tester.runAsync(() async {
+        await tester.tap(find.byKey(const ValueKey('scanner_capture_button')));
         await Future<void>.delayed(const Duration(milliseconds: 50));
+      });
+      await tester.pump();
+
+      expect(find.text('Retry'), findsOneWidget);
+      expect(find.text('Tap capture to scan a page'), findsOneWidget);
+    },
+  );
+
+  testWidgets(
+    'Capture button stays horizontally centered with 0, 1, and 30 pages at normal and 200% text',
+    (
+      tester,
+    ) async {
+      SharedPreferences.setMockInitialValues({});
+      final prefs = await SharedPreferences.getInstance();
+      final storage = ScanSessionStorage(
+        cacheDirProvider: () async => cacheRoot,
+      );
+
+      for (final textScale in [1.0, 2.0]) {
+        for (final pageCount in [0, 1, 30]) {
+          final controller = ScannerController(
+            storage: storage,
+            edgeDetector: _FixedDetector(),
+            fileSaver: DeviceFileSaver(platformAdapter: _NoOpPlatform()),
+            prefs: prefs,
+          );
+          await tester.runAsync(() async {
+            for (var i = 0; i < pageCount; i++) {
+              await controller.addPageFromFile(samplePath);
+            }
+          });
+
+          await tester.pumpWidget(
+            ProviderScope(
+              key: UniqueKey(),
+              overrides: [
+                sharedPreferencesProvider.overrideWithValue(prefs),
+                scannerControllerProvider.overrideWith((ref) => controller),
+              ],
+              child: MaterialApp(
+                theme: AppTheme.light(),
+                home: MediaQuery(
+                  data: MediaQueryData(
+                    textScaler: TextScaler.linear(textScale),
+                  ),
+                  child: const ScannerCameraScreen(
+                    debugInitialStatus: ScannerCameraStatus.unavailable,
+                  ),
+                ),
+              ),
+            ),
+          );
+          await tester.pump();
+
+          final captureRect = tester.getRect(
+            find.byKey(const ValueKey('scanner_capture_button')),
+          );
+          final screenWidth = tester.getSize(find.byType(Scaffold)).width;
+          expect(
+            captureRect.center.dx,
+            closeTo(screenWidth / 2, 1.0),
+            reason:
+                'Capture button shifted at pageCount=$pageCount, textScale=$textScale',
+          );
+        }
       }
-    });
-    await tester.pump();
+    },
+  );
 
-    expect(
-      fakeCam.callLog,
-      containsAllInOrder(['setFlashMode:always', 'takePicture']),
-    );
-    expect(navigatedIds.length, 1);
-    expect(navigatedIds.first.endsWith(':true'), isTrue);
+  testWidgets(
+    'ScannerCameraScreen renders permission states in Light, Dark, and 200% text',
+    (
+      tester,
+    ) async {
+      SharedPreferences.setMockInitialValues({});
+      final prefs = await SharedPreferences.getInstance();
 
-    // Simulate takePicture error -> resets processing state & shows Retry
-    fakeCam.throwOnCapture = true;
-    await tester.runAsync(() async {
-      await tester.tap(find.byKey(const ValueKey('scanner_capture_button')));
-      await Future<void>.delayed(const Duration(milliseconds: 50));
-    });
-    await tester.pump();
-
-    expect(find.text('Retry'), findsOneWidget);
-    expect(find.text('Tap capture to scan a page'), findsOneWidget);
-  });
-
-  testWidgets('Capture button stays horizontally centered with 0, 1, and 30 pages at normal and 200% text', (
-    tester,
-  ) async {
-    SharedPreferences.setMockInitialValues({});
-    final prefs = await SharedPreferences.getInstance();
-    final storage = ScanSessionStorage(cacheDirProvider: () async => cacheRoot);
-
-    for (final textScale in [1.0, 2.0]) {
-      for (final pageCount in [0, 1, 30]) {
-        final controller = ScannerController(
-          storage: storage,
-          edgeDetector: _FixedDetector(),
-          fileSaver: DeviceFileSaver(platformAdapter: _NoOpPlatform()),
-          prefs: prefs,
-        );
-        await tester.runAsync(() async {
-          for (var i = 0; i < pageCount; i++) {
-            await controller.addPageFromFile(samplePath);
-          }
-        });
-
+      for (final theme in [AppTheme.light(), AppTheme.dark()]) {
         await tester.pumpWidget(
           ProviderScope(
             key: UniqueKey(),
-            overrides: [
-              sharedPreferencesProvider.overrideWithValue(prefs),
-              scannerControllerProvider.overrideWith((ref) => controller),
-            ],
+            overrides: [sharedPreferencesProvider.overrideWithValue(prefs)],
             child: MaterialApp(
-              theme: AppTheme.light(),
-              home: MediaQuery(
-                data: MediaQueryData(textScaler: TextScaler.linear(textScale)),
-                child: const ScannerCameraScreen(
-                  debugInitialStatus: ScannerCameraStatus.unavailable,
+              theme: theme,
+              home: const MediaQuery(
+                data: MediaQueryData(textScaler: TextScaler.linear(2)),
+                child: ScannerCameraScreen(
+                  debugInitialStatus: ScannerCameraStatus.permissionDenied,
                 ),
               ),
             ),
           ),
         );
-        await tester.pump();
-
-        final captureRect = tester.getRect(
-          find.byKey(const ValueKey('scanner_capture_button')),
-        );
-        final screenWidth = tester.getSize(find.byType(Scaffold)).width;
-        expect(
-          captureRect.center.dx,
-          closeTo(screenWidth / 2, 1.0),
-          reason:
-              'Capture button shifted at pageCount=$pageCount, textScale=$textScale',
-        );
+        expect(find.text('Camera permission needed'), findsOneWidget);
+        expect(find.text('Grant Permission'), findsOneWidget);
       }
-    }
-  });
-
-  testWidgets('ScannerCameraScreen renders permission states in Light, Dark, and 200% text', (
-    tester,
-  ) async {
-    SharedPreferences.setMockInitialValues({});
-    final prefs = await SharedPreferences.getInstance();
-
-    for (final theme in [AppTheme.light(), AppTheme.dark()]) {
-      await tester.pumpWidget(
-        ProviderScope(
-          key: UniqueKey(),
-          overrides: [sharedPreferencesProvider.overrideWithValue(prefs)],
-          child: MaterialApp(
-            theme: theme,
-            home: const MediaQuery(
-              data: MediaQueryData(textScaler: TextScaler.linear(2)),
-              child: ScannerCameraScreen(
-                debugInitialStatus: ScannerCameraStatus.permissionDenied,
-              ),
-            ),
-          ),
-        ),
-      );
-      expect(find.text('Camera permission needed'), findsOneWidget);
-      expect(find.text('Grant Permission'), findsOneWidget);
-    }
-  });
+    },
+  );
 }

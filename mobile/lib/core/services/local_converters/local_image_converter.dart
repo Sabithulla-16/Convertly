@@ -15,7 +15,8 @@ typedef WebpFileEncoder =
 abstract final class LocalImageConverter {
   static Future<LocalIsolateCompleted> convert(
     LocalIsolateRequest request,
-    void Function(int currentItem, int totalItems, double fraction) onProgress, {
+    void Function(int currentItem, int totalItems, double fraction)
+    onProgress, {
     WebpFileEncoder? webpEncoder,
   }) async {
     onProgress(0, 1, 0.1);
@@ -247,9 +248,12 @@ abstract final class LocalImageConverter {
       final dimByte = size >= 256 ? 0 : size;
 
       out
-        ..[entryOffset] = dimByte // bWidth
-        ..[entryOffset + 1] = dimByte // bHeight
-        ..[entryOffset + 2] = 0 // bColorCount
+        ..[entryOffset] =
+            dimByte // bWidth
+        ..[entryOffset + 1] =
+            dimByte // bHeight
+        ..[entryOffset + 2] =
+            0 // bColorCount
         ..[entryOffset + 3] = 0; // bReserved
       data
         ..setUint16(entryOffset + 4, 1, Endian.little) // wPlanes
