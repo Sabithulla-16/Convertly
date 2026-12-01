@@ -1,0 +1,101 @@
+Notice: Detected antigravity environment. Use `coderabbit review --agent` for structured agent-friendly output.
+╔═══════════════════════════════════════════╗
+║                                           ║
+║   New update available! 0.8.2 -> 0.9.7    ║
+║          Run: coderabbit update           ║
+║                                           ║
+╚═══════════════════════════════════════════╝
+
+
+   !   Excluded 47 unsupported binary file(s):
+       mobile/android/app/src/main/res/mipmap-hdpi/ic_launcher.png,
+       mobile/android/app/src/main/res/mipmap-mdpi/ic_launcher.png,
+       mobile/android/app/src/main/res/mipmap-xhdpi/ic_launcher.png,
+       mobile/android/app/src/main/res/mipmap-xxhdpi/ic_launcher.png,
+       mobile/android/app/src/main/res/mipmap-xxxhdpi/ic_launcher.png,
+       mobile/ios/Runner/Assets.xcassets/AppIcon.appiconset/Icon-App-1024x1024@1x.png,
+       mobile/ios/Runner/Assets.xcassets/AppIcon.appiconset/Icon-App-20x20@1x.png,
+       mobile/ios/Runner/Assets.xcassets/AppIcon.appiconset/Icon-App-20x20@2x.png,
+       mobile/ios/Runner/Assets.xcassets/AppIcon.appiconset/Icon-App-20x20@3x.png,
+       mobile/ios/Runner/Assets.xcassets/AppIcon.appiconset/Icon-App-29x29@1x.png,
+       mobile/ios/Runner/Assets.xcassets/AppIcon.appiconset/Icon-App-29x29@2x.png,
+       mobile/ios/Runner/Assets.xcassets/AppIcon.appiconset/Icon-App-29x29@3x.png,
+       mobile/ios/Runner/Assets.xcassets/AppIcon.appiconset/Icon-App-40x40@1x.png,
+       mobile/ios/Runner/Assets.xcassets/AppIcon.appiconset/Icon-App-40x40@2x.png,
+       mobile/ios/Runner/Assets.xcassets/AppIcon.appiconset/Icon-App-40x40@3x.png,
+       mobile/ios/Runner/Assets.xcassets/AppIcon.appiconset/Icon-App-60x60@2x.png,
+       mobile/ios/Runner/Assets.xcassets/AppIcon.appiconset/Icon-App-60x60@3x.png,
+       mobile/ios/Runner/Assets.xcassets/AppIcon.appiconset/Icon-App-76x76@1x.png,
+       mobile/ios/Runner/Assets.xcassets/AppIcon.appiconset/Icon-App-76x76@2x.png,
+       mobile/ios/Runner/Assets.xcassets/AppIcon.appiconset/Icon-App-83.5x83.5@2x.png,
+       mobile/ios/Runner/Assets.xcassets/LaunchImage.imageset/LaunchImage.png,
+       mobile/ios/Runner/Assets.xcassets/LaunchImage.imageset/LaunchImage@2x.png,
+       mobile/ios/Runner/Assets.xcassets/LaunchImage.imageset/LaunchImage@3x.png,
+       mobile/test/goldens/files/00_splash_dark.png,
+       mobile/test/goldens/files/00_splash_light.png,
+       mobile/test/goldens/files/01_home_dark.png,
+       mobile/test/goldens/files/01_home_light.png,
+       mobile/test/goldens/files/02_setup_dark.png,
+       mobile/test/goldens/files/02_setup_light.png,
+       mobile/test/goldens/files/03_processing_dark.png,
+       mobile/test/goldens/files/03_processing_light.png,
+       mobile/test/goldens/files/04_result_dark.png,
+       mobile/test/goldens/files/04_result_light.png,
+       mobile/test/goldens/files/05_tools_dark.png,
+       mobile/test/goldens/files/05_tools_light.png,
+       mobile/test/goldens/files/06_settings_dark.png,
+       mobile/test/goldens/files/06_settings_light.png,
+       mobile/test/goldens/files/07_category_detail_dark.png,
+       mobile/test/goldens/files/07_category_detail_light.png,
+       mobile/test/goldens/files/locked_card_dark.png,
+       mobile/test/goldens/files/locked_card_light.png,
+       mobile/test/goldens/files/locked_card_scale200.png,
+       mobile/web/favicon.png, mobile/web/icons/Icon-192.png,
+       mobile/web/icons/Icon-512.png, mobile/web/icons/Icon-maskable-192.png,
+       mobile/web/icons/Icon-maskable-512.png
+
+────────────────────────────────────────
+CodeRabbit Review
+
+Diff      : tracked changes
+Compare   : review-target → review-baseline
+Directory : Valtry Conversion
+────────────────────────────────────────
+
+(\(\
+(• .•)  Optimism is an occupational hazard of programming; feedback is the treatment. - Kent Beck
+
+Connecting to CodeRabbit... 23s elapsed
+Preparing review... 33s elapsed
+Summarizing changes... 35s elapsed
+Writing review comments... 56s elapsed
+Writing review comments... 1m 35s elapsed - still working
+Writing review comments... 2m 35s elapsed - still working
+Writing review comments... 3m 35s elapsed - still working
+Writing review comments... 4m 35s elapsed - still working
+Writing review comments... 5m 35s elapsed - still working
+Writing review comments... 6m 35s elapsed - still working
+Writing review comments... 7m 35s elapsed - still working
+Writing review comments... 8m 35s elapsed - still working
+
+────────────────────────────────────────
+Review complete
+Review completed
+No findings ✔
+
+463 files reviewed:
+  - .agents/skills/frontend-design/LICENSE.txt
+  - .agents/skills/frontend-design/SKILL.md
+  - .agents/skills/impeccable/SKILL.md
+  - .agents/skills/impeccable/agents/impeccable_asset_producer.toml
+  - .agents/skills/impeccable/agents/impeccable_documenter.toml
+  - .agents/skills/impeccable/agents/impeccable_finish_reviewer.toml
+  - .agents/skills/impeccable/agents/impeccable_manual_edit_applier.toml
+  - .agents/skills/impeccable/agents/impeccable_motion_reviewer.toml
+  - .agents/skills/impeccable/agents/openai.yaml
+  - .agents/skills/impeccable/reference/adapt.md
+  ... and 453 more files
+Excluded unsupported binary files: mobile/android/app/src/main/res/mipmap-hdpi/ic_launcher.png, mobile/android/app/src/main/res/mipmap-mdpi/ic_launcher.png, mobile/android/app/src/main/res/mipmap-xhdpi/ic_launcher.png, mobile/android/app/src/main/res/mipmap-xxhdpi/ic_launcher.png, mobile/android/app/src/main/res/mipmap-xxxhdpi/ic_launcher.png, mobile/ios/Runner/Assets.xcassets/AppIcon.appiconset/Icon-App-1024x1024@1x.png, mobile/ios/Runner/Assets.xcassets/AppIcon.appiconset/Icon-App-20x20@1x.png, mobile/ios/Runner/Assets.xcassets/AppIcon.appiconset/Icon-App-20x20@2x.png, mobile/ios/Runner/Assets.xcassets/AppIcon.appiconset/Icon-App-20x20@3x.png, mobile/ios/Runner/Assets.xcassets/AppIcon.appiconset/Icon-App-29x29@1x.png, mobile/ios/Runner/Assets.xcassets/AppIcon.appiconset/Icon-App-29x29@2x.png, mobile/ios/Runner/Assets.xcassets/AppIcon.appiconset/Icon-App-29x29@3x.png, mobile/ios/Runner/Assets.xcassets/AppIcon.appiconset/Icon-App-40x40@1x.png, mobile/ios/Runner/Assets.xcassets/AppIcon.appiconset/Icon-App-40x40@2x.png, mobile/ios/Runner/Assets.xcassets/AppIcon.appiconset/Icon-App-40x40@3x.png, mobile/ios/Runner/Assets.xcassets/AppIcon.appiconset/Icon-App-60x60@2x.png, mobile/ios/Runner/Assets.xcassets/AppIcon.appiconset/Icon-App-60x60@3x.png, mobile/ios/Runner/Assets.xcassets/AppIcon.appiconset/Icon-App-76x76@1x.png, mobile/ios/Runner/Assets.xcassets/AppIcon.appiconset/Icon-App-76x76@2x.png, mobile/ios/Runner/Assets.xcassets/AppIcon.appiconset/Icon-App-83.5x83.5@2x.png, mobile/ios/Runner/Assets.xcassets/LaunchImage.imageset/LaunchImage.png, mobile/ios/Runner/Assets.xcassets/LaunchImage.imageset/LaunchImage@2x.png, mobile/ios/Runner/Assets.xcassets/LaunchImage.imageset/LaunchImage@3x.png, mobile/test/goldens/files/00_splash_dark.png, mobile/test/goldens/files/00_splash_light.png, mobile/test/goldens/files/01_home_dark.png, mobile/test/goldens/files/01_home_light.png, mobile/test/goldens/files/02_setup_dark.png, mobile/test/goldens/files/02_setup_light.png, mobile/test/goldens/files/03_processing_dark.png, mobile/test/goldens/files/03_processing_light.png, mobile/test/goldens/files/04_result_dark.png, mobile/test/goldens/files/04_result_light.png, mobile/test/goldens/files/05_tools_dark.png, mobile/test/goldens/files/05_tools_light.png, mobile/test/goldens/files/06_settings_dark.png, mobile/test/goldens/files/06_settings_light.png, mobile/test/goldens/files/07_category_detail_dark.png, mobile/test/goldens/files/07_category_detail_light.png, mobile/test/goldens/files/locked_card_dark.png, mobile/test/goldens/files/locked_card_light.png, mobile/test/goldens/files/locked_card_scale200.png, mobile/web/favicon.png, mobile/web/icons/Icon-192.png, mobile/web/icons/Icon-512.png, mobile/web/icons/Icon-maskable-192.png, mobile/web/icons/Icon-maskable-512.png
+────────────────────────────────────────
+
+$25 in free promotional credits have been added to your account for additional reviews. These credits expire after 7 days. To purchase more, visit [billing](https://app.coderabbit.ai/settings/billing?tab=usage&orgId=9bbac36a-e4d3-4f0c-aafe-3e1dfca5bf2e).

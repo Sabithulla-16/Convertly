@@ -147,3 +147,15 @@
 
 
 
+## Crop Drag Performance & Open-Center Reticle (2026-12-01)
+- **Cause found:**
+  1. `ScannerCropScreen` called `setState` on `onPanStart`, `onPanUpdate` (`_updateCorner` -> `_updateEdit`), `onPanEnd`, and `onPanCancel`, rebuilding the entire screen (preview image, toolbar, filter `ListView`, sliders, and bottom buttons) on every pointer move.
+  2. `RawMagnifier` scaled the live widget tree (including the `CustomPaint` quad and thick corner handle) without `RepaintBoundary`s.
+  3. `_CropQuadPainter` allocated `Paint`s and ran `Path.combine(PathOperation.difference, ...)` on every frame, and `_updateCorner` ran `isValidConvex` on every pointer move.
+  4. `_LoupeCrosshairPainter` drew a solid `+` crosshair over the center pixel, and the active corner handle used an opaque `onPrimary` fill.
+- **Changes made:**
+  - `mobile/lib/features/scanner/presentation/scanner_crop_screen.dart`: Moved drag state into `ValueNotifier<CropDragState>` with direct `Listener` pointer events; unified scrim, quad outline, and 4 handles into `CropOverlayPainter` (`PathFillType.evenOdd`, cached `Paint`/`Path`, `RepaintBoundary`, hollow ring for active handle, `isValidConvex` deferred to drag end); replaced `RawMagnifier` with `CropLoupePainter` (`RepaintBoundary`, `ui.Image` decoded once per drag via `ui.instantiateImageCodec` + `drawImageRect` with `FilterQuality.low`, 12 dp open-center reticle with dual dark/light strokes, semi-transparent outgoing edges).
+  - `mobile/test/features/scanner/scanner_crop_test.dart`: Added 5 tests covering 0 rebuilds of toolbar/filter row/sliders over 100 drag moves, single-decode loupe loading per drag, `shouldRepaint` returning `false` when unchanged, pixel-level open-center gap + dual dark/light reticle ticks, and hollow active handle during drag / filled on release.
+  - `docs/convertly-scanner-spec.md`, `docs/convertly-ui-spec.md`, `docs/decision-log.md`, `docs/final-report.md`: Updated specs, decisions, and final report.
+- **Definition of done:** `flutter analyze` clean (0 issues), full `flutter test` green, and `flutter build apk --release` compiles. Real device frame rate during drag is **not covered by tests**.
+- **Design compliance:** Reused `AppColors`, `AppSpacing`, `AppRadius`, `48 dp` hit targets, and `CropLoupePainter` tokens; no hex values in widgets, no gradients/glow, Light & Dark parity preserved.

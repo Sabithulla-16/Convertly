@@ -66,3 +66,11 @@
 - **New Filters (all 6 kept):** `Magic Color`, `Remove Shadows` (background division + re-level), `Sharpen` (unsharp mask), `Whiteboard`, `Receipt` (integral-image adaptive threshold), and `Warm` all produced distinct, useful results in pixel-level tests and were kept.
 - **Revisioned Previews & Thumbnails:** `ScanPage.editRevision` increments on every save (`_preview_r<rev>.jpg`, `_thumb_r<rev>.jpg`), old `FileImage` entries are evicted from `ImageCache`, and `proxyPath` stays unedited so re-editing always starts from the uncropped proxy.
 - **Crop Loupe:** Uses Flutter's `RawMagnifier` (`2.8x`, `108 dp`, `ExcludeSemantics`) with `computeCropLoupeLayout` clamping inside preview bounds and flipping below when near the top edge. Corner handles keep `48 dp` touch targets and semantics labels; arrow-key nudging was not added as the existing layout has no spare button row.
+
+## 2026-12-01 – Custom-Painted Crop Loupe, `ValueNotifier` Drag State, and Open-Center Reticle
+
+- **Decision:** Replaced `RawMagnifier` + full-screen `setState` in `ScannerCropScreen` with:
+  - A `ValueNotifier<CropDragState>` driving a single `CropOverlayPainter` (using `PathFillType.evenOdd` + cached `Paint`/`Path`) inside a `RepaintBoundary`, 4 `48 dp` `Listener` hit targets, and a `RepaintBoundary`-isolated `CropLoupePainter`.
+  - Pre-decoding the source `ui.Image` once on pointer down via `ui.instantiateImageCodec` (off the UI thread) and drawing with `canvas.drawImageRect` + `FilterQuality.low`, disposing on pointer release.
+  - Replacing the solid `+` crosshair with an open-center reticle (12 dp clear gap radius, 4 outer ticks drawn with a 2.5 dp dark under-stroke and 1.25 dp light top stroke using `AppColors` tokens) and switching the dragged corner handle in the main view to a hollow ring (`24 dp` diameter, `0` fill) while keeping its `48 dp` hit target.
+- **Why:** Eliminates per-move full-screen widget rebuilds, `RawMagnifier` live-tree backdrop magnification (which also magnified the thick corner handle), `Path.combine` allocations, and per-move `isValidConvex` validation, while keeping the exact corner pixel unobstructed.

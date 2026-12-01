@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:io';
 import 'dart:math' as math;
 import 'dart:typed_data';
+import 'dart:ui' as ui;
 
 import 'package:convertly_mobile/core/providers/app_providers.dart';
 import 'package:convertly_mobile/core/services/file_saver.dart';
@@ -754,6 +755,337 @@ void main() {
 
         expect(find.byKey(const ValueKey('crop_corner_loupe')), findsNothing);
       }
+    },
+  );
+
+  testWidgets(
+    'Dragging crop corner 100 moves does not rebuild toolbar, filter row, or sliders',
+    (tester) async {
+      SharedPreferences.setMockInitialValues({});
+      final prefs = await SharedPreferences.getInstance();
+      final storage = ScanSessionStorage(
+        cacheDirProvider: () async => cacheRoot,
+      );
+      final controller = ScannerController(
+        storage: storage,
+        edgeDetector: _FixedDetector(),
+        fileSaver: DeviceFileSaver(platformAdapter: _DummyPlatform()),
+        prefs: prefs,
+      );
+
+      final sample = img.Image(width: 40, height: 60);
+      img.fill(sample, color: img.ColorRgb8(150, 150, 150));
+      final path = '${cacheRoot.path}/drag_perf.jpg';
+      await tester.runAsync(() async {
+        await File(path).writeAsBytes(img.encodeJpg(sample));
+      });
+      final page = (await tester.runAsync(
+        () => controller.addPageFromFile(path),
+      ))!;
+
+      final buildCounts = <String, int>{
+        'toolbar': 0,
+        'filter_row': 0,
+        'sliders': 0,
+      };
+
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            sharedPreferencesProvider.overrideWithValue(prefs),
+            scannerControllerProvider.overrideWith((ref) => controller),
+          ],
+          child: MaterialApp(
+            theme: AppTheme.light(),
+            home: ScannerCropScreen(
+              pageId: page.id,
+              loupeImageLoader: (_) async => null,
+              onSectionBuild: (section) {
+                buildCounts[section] = (buildCounts[section] ?? 0) + 1;
+              },
+            ),
+          ),
+        ),
+      );
+      await tester.pump();
+
+      final initialToolbar = buildCounts['toolbar']!;
+      final initialFilters = buildCounts['filter_row']!;
+      final initialSliders = buildCounts['sliders']!;
+
+      final handleFinder = find.bySemanticsLabel('Crop corner 1');
+      final startCenter = tester.getCenter(handleFinder);
+      final gesture = await tester.startGesture(startCenter);
+      await tester.pump();
+
+      for (var i = 0; i < 100; i++) {
+        await gesture.moveBy(const Offset(0.3, 0.3));
+        await tester.pump();
+      }
+
+      expect(find.byKey(const ValueKey('crop_corner_loupe')), findsOneWidget);
+      expect(buildCounts['toolbar'], initialToolbar);
+      expect(buildCounts['filter_row'], initialFilters);
+      expect(buildCounts['sliders'], initialSliders);
+      expect(tester.getCenter(handleFinder).dx, greaterThan(startCenter.dx));
+
+      await gesture.up();
+      await tester.pump();
+      expect(find.byKey(const ValueKey('crop_corner_loupe')), findsNothing);
+    },
+  );
+
+  testWidgets(
+    'Magnifier image is decoded once per drag and never during moves',
+    (tester) async {
+      SharedPreferences.setMockInitialValues({});
+      final prefs = await SharedPreferences.getInstance();
+      final storage = ScanSessionStorage(
+        cacheDirProvider: () async => cacheRoot,
+      );
+      final controller = ScannerController(
+        storage: storage,
+        edgeDetector: _FixedDetector(),
+        fileSaver: DeviceFileSaver(platformAdapter: _DummyPlatform()),
+        prefs: prefs,
+      );
+
+      final sample = img.Image(width: 40, height: 60);
+      img.fill(sample, color: img.ColorRgb8(180, 180, 180));
+      final path = '${cacheRoot.path}/loupe_decode.jpg';
+      await tester.runAsync(() async {
+        await File(path).writeAsBytes(img.encodeJpg(sample));
+      });
+      final page = (await tester.runAsync(
+        () => controller.addPageFromFile(path),
+      ))!;
+
+      var decodeCount = 0;
+      Future<ui.Image?> fakeLoader(String _) async {
+        decodeCount++;
+        final recorder = ui.PictureRecorder();
+        Canvas(recorder).drawRect(
+          const Rect.fromLTWH(0, 0, 10, 10),
+          Paint()..color = const Color(0xFFCCCCCC),
+        );
+        return recorder.endRecording().toImage(10, 10);
+      }
+
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            sharedPreferencesProvider.overrideWithValue(prefs),
+            scannerControllerProvider.overrideWith((ref) => controller),
+          ],
+          child: MaterialApp(
+            theme: AppTheme.light(),
+            home: ScannerCropScreen(
+              pageId: page.id,
+              loupeImageLoader: fakeLoader,
+            ),
+          ),
+        ),
+      );
+      await tester.pump();
+      expect(decodeCount, 0);
+
+      final handleFinder = find.bySemanticsLabel('Crop corner 1');
+      final gesture = await tester.startGesture(
+        tester.getCenter(handleFinder),
+      );
+      await tester.pump();
+      expect(decodeCount, 1);
+
+      for (var i = 0; i < 30; i++) {
+        await gesture.moveBy(const Offset(0.5, 0.5));
+        await tester.pump();
+      }
+      expect(decodeCount, 1);
+
+      await gesture.up();
+      await tester.pump();
+      expect(decodeCount, 1);
+    },
+  );
+
+  test(
+    'CropOverlayPainter and CropLoupePainter shouldRepaint returns false when unchanged',
+    () {
+      final dragNotifier = ValueNotifier(
+        const CropDragState(quad: ScanQuad.defaultInset),
+      );
+      final imageNotifier = ValueNotifier<ui.Image?>(null);
+      addTearDown(() {
+        dragNotifier.dispose();
+        imageNotifier.dispose();
+      });
+
+      final o1 = CropOverlayPainter(
+        dragNotifier: dragNotifier,
+        lineColor: const Color(0xFF10B981),
+        scrimColor: const Color(0x99000000),
+        handleFillColor: const Color(0xFFFFFFFF),
+      );
+      final o2 = CropOverlayPainter(
+        dragNotifier: dragNotifier,
+        lineColor: const Color(0xFF10B981),
+        scrimColor: const Color(0x99000000),
+        handleFillColor: const Color(0xFFFFFFFF),
+      );
+      final oChanged = CropOverlayPainter(
+        dragNotifier: dragNotifier,
+        lineColor: const Color(0xFF059669),
+        scrimColor: const Color(0x99000000),
+        handleFillColor: const Color(0xFFFFFFFF),
+      );
+      expect(o2.shouldRepaint(o1), isFalse);
+      expect(oChanged.shouldRepaint(o1), isTrue);
+
+      final l1 = CropLoupePainter(
+        dragNotifier: dragNotifier,
+        imageNotifier: imageNotifier,
+        previewSize: const Size(300, 400),
+        rotationQuarterTurns: 0,
+        lineColor: const Color(0xFF10B981),
+        backgroundColor: const Color(0xFFFFFFFF),
+        darkStrokeColor: const Color(0xFF000000),
+        lightStrokeColor: const Color(0xFFFFFFFF),
+      );
+      final l2 = CropLoupePainter(
+        dragNotifier: dragNotifier,
+        imageNotifier: imageNotifier,
+        previewSize: const Size(300, 400),
+        rotationQuarterTurns: 0,
+        lineColor: const Color(0xFF10B981),
+        backgroundColor: const Color(0xFFFFFFFF),
+        darkStrokeColor: const Color(0xFF000000),
+        lightStrokeColor: const Color(0xFFFFFFFF),
+      );
+      final lChanged = CropLoupePainter(
+        dragNotifier: dragNotifier,
+        imageNotifier: imageNotifier,
+        previewSize: const Size(300, 400),
+        rotationQuarterTurns: 1,
+        lineColor: const Color(0xFF10B981),
+        backgroundColor: const Color(0xFFFFFFFF),
+        darkStrokeColor: const Color(0xFF000000),
+        lightStrokeColor: const Color(0xFFFFFFFF),
+      );
+      expect(l2.shouldRepaint(l1), isFalse);
+      expect(lChanged.shouldRepaint(l1), isTrue);
+    },
+  );
+
+  test(
+    'CropLoupePainter leaves center gap clear and paints dual dark/light reticle ticks',
+    () async {
+      final dragNotifier = ValueNotifier(
+        const CropDragState(
+          quad: ScanQuad.defaultInset,
+          activeHandleIndex: 0,
+        ),
+      );
+      final imageNotifier = ValueNotifier<ui.Image?>(null);
+      addTearDown(() {
+        dragNotifier.dispose();
+        imageNotifier.dispose();
+      });
+
+      const bgColor = Color(0xFF808080);
+      const darkColor = Color(0xFF000000);
+      const lightColor = Color(0xFFFFFFFF);
+      final painter = CropLoupePainter(
+        dragNotifier: dragNotifier,
+        imageNotifier: imageNotifier,
+        previewSize: const Size(300, 400),
+        rotationQuarterTurns: 0,
+        lineColor: const Color(0xFF10B981),
+        backgroundColor: bgColor,
+        darkStrokeColor: darkColor,
+        lightStrokeColor: lightColor,
+      );
+
+      final recorder = ui.PictureRecorder();
+      painter.paint(Canvas(recorder), const Size(108, 108));
+      final rendered = await recorder.endRecording().toImage(108, 108);
+      final byteData = (await rendered.toByteData())!;
+      rendered.dispose();
+
+      int pixelAt(int x, int y) {
+        final idx = (y * 108 + x) * 4;
+        return (byteData.getUint8(idx + 3) << 24) |
+            (byteData.getUint8(idx) << 16) |
+            (byteData.getUint8(idx + 1) << 8) |
+            byteData.getUint8(idx + 2);
+      }
+
+      // 1. Center gap (radius <= 9 around (54, 54)) must remain pure background.
+      for (var dy = -9; dy <= 9; dy++) {
+        for (var dx = -9; dx <= 9; dx++) {
+          if (dx * dx + dy * dy <= 81) {
+            expect(pixelAt(54 + dx, 54 + dy), bgColor.toARGB32());
+          }
+        }
+      }
+
+      // 2. Reticle ticks (at 12..20 dp from center) must have light center & dark under-stroke.
+      int redAt(int x, int y) => byteData.getUint8((y * 108 + x) * 4);
+      expect(redAt(54 - 16, 54), greaterThan(135));
+      expect(redAt(54 + 16, 54), greaterThan(135));
+      expect(redAt(54, 54 - 16), greaterThan(135));
+      expect(redAt(54, 54 + 16), greaterThan(135));
+
+      expect(redAt(54 - 16, 52), lessThan(120));
+    },
+  );
+
+  test(
+    'CropOverlayPainter switches active handle to hollow ring during drag and restores fill on release',
+    () async {
+      final dragNotifier = ValueNotifier(
+        const CropDragState(
+          quad: ScanQuad(
+            topLeft: ScanPoint(0.2, 0.2),
+            topRight: ScanPoint(0.8, 0.2),
+            bottomRight: ScanPoint(0.8, 0.8),
+            bottomLeft: ScanPoint(0.2, 0.8),
+          ),
+        ),
+      );
+      addTearDown(dragNotifier.dispose);
+
+      const fillColor = Color(0xFFFFFFFF);
+      final painter = CropOverlayPainter(
+        dragNotifier: dragNotifier,
+        lineColor: const Color(0xFF10B981),
+        scrimColor: const Color(0x00000000),
+        handleFillColor: fillColor,
+      );
+
+      Future<int> renderCornerCenterAlpha() async {
+        final recorder = ui.PictureRecorder();
+        painter.paint(Canvas(recorder), const Size(100, 100));
+        final image = await recorder.endRecording().toImage(100, 100);
+        final data = (await image.toByteData())!;
+        image.dispose();
+        // Sample inside the handle interior (24, 24), away from the quad edge at (20, 20).
+        const idx = (24 * 100 + 24) * 4;
+        return data.getUint8(idx + 3);
+      }
+
+      // Idle: handle center is filled (opaque).
+      expect(await renderCornerCenterAlpha(), 255);
+
+      // Dragging handle 0: hollow ring (center transparent).
+      dragNotifier.value = CropDragState(
+        quad: dragNotifier.value.quad,
+        activeHandleIndex: 0,
+      );
+      expect(await renderCornerCenterAlpha(), 0);
+
+      // Released: restored to filled handle.
+      dragNotifier.value = CropDragState(quad: dragNotifier.value.quad);
+      expect(await renderCornerCenterAlpha(), 255);
     },
   );
 }

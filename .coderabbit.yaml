@@ -1,0 +1,22 @@
+# yaml-language-server: $schema=https://coderabbit.ai/integrations/schema.v2.json
+language: "en-US"
+reviews:
+  path_filters:
+    - "mobile/lib/**/*.dart"
+    - "mobile/test/**/*.dart"
+    - "mobile/integration_test/**/*.dart"
+    - "!**/*.g.dart"
+    - "!**/*.freezed.dart"
+    - "!**/*.gr.dart"
+    - "!**/*.mocks.dart"
+    - "!**/generated_plugin_registrant.dart"
+    - "!**/build/**"
+    - "!**/.dart_tool/**"
+    - "!**/.pub-cache/**"
+    - "!mobile/android/**"
+    - "!mobile/ios/**"
+    - "!mobile/windows/**"
+    - "!mobile/linux/**"
+    - "!mobile/macos/**"
+    - "!mobile/web/**"
+    - "!backend/**"
