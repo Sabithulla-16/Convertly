@@ -1,0 +1,6 @@
+# Copy this file to mobile/android/key.properties (which is gitignored)
+# and fill in your real upload keystore details before building for Google Play.
+storePassword=YOUR_STORE_PASSWORD
+keyPassword=YOUR_KEY_PASSWORD
+keyAlias=upload
+storeFile=../upload-keystore.jks
