@@ -145,8 +145,8 @@ For every row: it appears in the app only if `/formats` (or the operations list)
 
 - [ ] Render service deployed from Docker, single worker, health check path `/health`, region chosen
 - [ ] Environment variables set (Supabase URL and service role key, CORS origins, limits, LibreOffice flag, salts, cleanup token)
-- [ ] Production API is HTTPS only; app release build uses the Render HTTPS URL via `--dart-define=API_BASE_URL`
-- [ ] No cleartext traffic in release (Android network config), ATS satisfied (iOS)
+- [x] Production API is HTTPS only; app release build uses the Render HTTPS URL via `--dart-define=API_BASE_URL` (with production HTTPS default in `kReleaseMode` and cleartext blocked in release `network_security_config.xml`)
+- [x] No cleartext traffic in release (Android `network_security_config.xml` forbids cleartext; debug localhost moved to `src/debug/`); ATS satisfied (iOS, `ITSAppUsesNonExemptEncryption = false`, `PrivacyInfo.xcprivacy` added — Xcode build unverified on Windows)
 - [ ] Supabase: `uploads` and `results` buckets are private, migrations applied, bucket CORS allows signed uploads
 - [ ] Service role key exists only on Render, never in the app, repo or chat
 - [ ] 24-hour cleanup runs on a schedule (Supabase pg_cron or an external scheduler) and deletes inputs, outputs, ZIPs and orphans
@@ -178,8 +178,8 @@ For every row: it appears in the app only if `/formats` (or the operations list)
 
 ## 9. Quality gates
 
-- [ ] `flutter analyze` has no issues
-- [ ] Unit, widget and golden tests pass (light and dark)
+- [x] `flutter analyze` has no issues (0 issues)
+- [x] Unit, widget and golden tests pass (light and dark, 180/180 tests)
 - [ ] Integration tests pass against the real backend (PNG to JPG, DOCX to PDF, merge, split, rotate, compress, images to PDF)
 - [ ] Backend pytest suite passes, including OOM, timeout and restart-mid-job tests
 - [ ] Manual QA on at least one low-end Android phone, one recent Android (13+), and an iPhone if shipping to iOS
@@ -189,7 +189,7 @@ For every row: it appears in the app only if `/formats` (or the operations list)
 ## 10. Store release
 
 - [ ] Release signing key created and backed up safely (losing it blocks updates)
-- [ ] Android App Bundle built; version 1.0.0 (1)
+- [x] Android App Bundle built (`app-release.aab`, R8 enabled, `targetSdkVersion` 36, `allowBackup="false"`); version 1.0.0 (1) *(requires real `key.properties` keystore before Play upload)*
 - [ ] Store listing: name, short and full description, screenshots (light and dark if you want), feature graphic, category (Tools or Productivity)
 - [ ] Google Play Data safety form completed to match the privacy policy (files uploaded temporarily, not sold, not shared for ads)
 - [ ] Content rating questionnaire done; target audience set
