@@ -29,7 +29,7 @@ flutter test
 ### Release Builds (Local-Only, Obfuscated)
 ```powershell
 cd mobile
-flutter build apk --release --split-per-abi --obfuscate --split-debug-info=../../convertly-symbols
-flutter build appbundle --release --obfuscate --split-debug-info=../../convertly-symbols
+flutter build apk --release --split-per-abi --no-tree-shake-icons --obfuscate --split-debug-info=../../convertly-symbols
+flutter build appbundle --release --no-tree-shake-icons --obfuscate --split-debug-info=../../convertly-symbols
 ```
 *(Configure `mobile/android/key.properties` from `mobile/android/key.properties.example` before signing for Google Play.)*

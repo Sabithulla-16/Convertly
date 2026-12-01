@@ -65,13 +65,20 @@ jobs:
           cache: true
 
       - run: flutter pub get
-      - run: >
-          flutter build apk --release --no-tree-shake-icons
-          --dart-define=API_BASE_URL=${{ vars.API_BASE_URL || 'https://convertly-api-27k7.onrender.com' }}
-      - run: cp build/app/outputs/flutter-apk/app-release.apk build/app/outputs/flutter-apk/convertly.apk
+      - run: flutter build apk --release --split-per-abi --no-tree-shake-icons --obfuscate --split-debug-info=../build-symbols
+      - run: flutter build appbundle --release --no-tree-shake-icons --obfuscate --split-debug-info=../build-symbols
+
+      - name: Upload obfuscation debug symbols
+        uses: actions/upload-artifact@v4
+        with:
+          name: release-symbols-${{ github.ref_name }}
+          path: build-symbols/
 
       - name: Publish GitHub Release
         uses: softprops/action-gh-release@v2
         with:
-          files: mobile/build/app/outputs/flutter-apk/convertly.apk
+          files: |
+            mobile/build/app/outputs/flutter-apk/app-arm64-v8a-release.apk
+            mobile/build/app/outputs/flutter-apk/app-armeabi-v7a-release.apk
+            mobile/build/app/outputs/flutter-apk/app-x86_64-release.apk
           generate_release_notes: true
