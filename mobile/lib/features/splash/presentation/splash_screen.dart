@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:convertly_mobile/core/config/app_config.dart';
 import 'package:convertly_mobile/core/constants/app_radius.dart';
 import 'package:convertly_mobile/core/constants/app_spacing.dart';
 import 'package:convertly_mobile/core/providers/app_providers.dart';
@@ -54,9 +55,15 @@ class _SplashScreenState extends ConsumerState<SplashScreen> {
     if (!mounted || _navigated) return;
     _navigated = true;
 
-    if (ref.read(conversionControllerProvider.notifier).hasPersistedJob) {
+    if (AppConfig.serverToolsEnabled &&
+        ref.read(conversionControllerProvider.notifier).hasPersistedJob) {
       context.go(AppRoutes.processing);
       return;
+    }
+    if (!AppConfig.serverToolsEnabled) {
+      unawaited(
+        ref.read(conversionControllerProvider.notifier).resumePersistedJobIfAny(),
+      );
     }
     context.go(AppRoutes.home);
   }
@@ -68,10 +75,11 @@ class _SplashScreenState extends ConsumerState<SplashScreen> {
       ..loadThemeMode()
       ..loadHapticsEnabled();
     ref.read(formatsServiceProvider).loadFromDiskOrSnapshot();
-    ref
-      ..read(localEngineProvider)
+    ref.read(localEngineProvider);
+    if (AppConfig.serverToolsEnabled) {
       // Start the background server monitor without awaiting it.
-      ..read(serverStatusProvider);
+      ref.read(serverStatusProvider);
+    }
   }
 
   @override

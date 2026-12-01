@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:io';
 
+import 'package:convertly_mobile/core/config/app_config.dart';
 import 'package:convertly_mobile/core/services/conversion_engine.dart';
 import 'package:convertly_mobile/core/services/engine_router.dart';
 import 'package:convertly_mobile/core/services/formats_service.dart';
@@ -90,6 +91,8 @@ void main() {
       handlers: {
         'png->jpg': _echoHandler,
         'json->csv': _slowHandler,
+        'op:merge:pdf->pdf': _echoHandler,
+        'html->pdf': _echoHandler,
       },
     );
     remoteEngine = RemoteEngine(
@@ -121,8 +124,12 @@ void main() {
       );
     });
 
-    test('routes Class B tools to RemoteEngine', () {
-      expect(router.route('docx', 'pdf'), same(remoteEngine));
+    test('routes Class B tools to RemoteEngine only when server tools enabled', () {
+      if (AppConfig.serverToolsEnabled) {
+        expect(router.route('docx', 'pdf'), same(remoteEngine));
+      } else {
+        expect(router.route('docx', 'pdf'), isNull);
+      }
     });
 
     test('returns null for unsupported pairs', () {
@@ -130,6 +137,11 @@ void main() {
     });
 
     test('respects ClassCPolicy for localWithCaveat tools', () {
+      if (!AppConfig.serverToolsEnabled) {
+        expect(router.route('pdf', 'pdf', action: 'compress'), isNull);
+        expect(router.route('html', 'pdf'), same(localEngine));
+        return;
+      }
       final serverRouter = EngineRouter(
         localEngine: localEngine,
         remoteEngine: remoteEngine,
@@ -287,13 +299,13 @@ void main() {
 
         expect(notifier.state, isA<FormatsLoaded>());
         final loaded = notifier.state as FormatsLoaded;
-        expect(loaded.isOfflineCache, isTrue);
+        expect(loaded.isOfflineCache, AppConfig.serverToolsEnabled);
         expect(loaded.catalog.isSnapshot, isTrue);
         expect(
           loaded.catalog.pairs.any(
             (p) => p.source == 'docx' && p.target == 'pdf',
           ),
-          isTrue,
+          AppConfig.serverToolsEnabled,
         );
         expect(
           loaded.catalog.pairs.any(

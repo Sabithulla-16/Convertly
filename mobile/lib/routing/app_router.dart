@@ -1,3 +1,4 @@
+import 'package:convertly_mobile/core/config/app_config.dart';
 import 'package:convertly_mobile/core/services/conversion_controller.dart';
 import 'package:convertly_mobile/domain/models/conversion_job.dart';
 import 'package:convertly_mobile/features/debug/presentation/theme_gallery_screen.dart';
@@ -16,6 +17,7 @@ import 'package:convertly_mobile/features/settings/presentation/settings_screen.
 import 'package:convertly_mobile/features/setup/presentation/conversion_setup_screen.dart';
 import 'package:convertly_mobile/features/shell/presentation/main_shell_screen.dart';
 import 'package:convertly_mobile/features/splash/presentation/splash_screen.dart';
+import 'package:convertly_mobile/features/tools/domain/tool_operation.dart';
 import 'package:convertly_mobile/features/tools/presentation/category_detail_screen.dart';
 import 'package:convertly_mobile/features/tools/presentation/tool_operation_screen.dart';
 import 'package:convertly_mobile/features/tools/presentation/tools_screen.dart';
@@ -118,6 +120,11 @@ final appRouterProvider = Provider<GoRouter>((ref) {
         path: '${AppRoutes.toolOperation}/:id',
         builder: (context, state) {
           final id = state.pathParameters['id'] ?? '';
+          final op = ToolOperationsCatalog.byId(id);
+          if (op == null ||
+              (!AppConfig.serverToolsEnabled && op.id == 'compress_pdf')) {
+            return const ToolsScreen();
+          }
           return ToolOperationScreen(operationId: id);
         },
       ),

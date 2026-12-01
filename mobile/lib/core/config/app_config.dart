@@ -2,6 +2,12 @@ import 'package:flutter/foundation.dart';
 
 /// Environment configuration for Convertly.
 abstract final class AppConfig {
+  /// Compile-time switch enabling server-backed conversions and monitoring.
+  ///
+  /// Defaults to `false` for the offline-only release. Pass
+  /// `--dart-define=SERVER_TOOLS=true` to re-enable server tools.
+  static const bool serverToolsEnabled = bool.fromEnvironment('SERVER_TOOLS');
+
   static const String _envBaseUrl = String.fromEnvironment('API_BASE_URL');
   static const String _defaultProductionUrl =
       'https://convertly-api-27k7.onrender.com';

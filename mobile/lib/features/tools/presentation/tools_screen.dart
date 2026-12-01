@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:convertly_mobile/core/config/app_config.dart';
 import 'package:convertly_mobile/core/constants/app_radius.dart';
 import 'package:convertly_mobile/core/constants/app_spacing.dart';
 import 'package:convertly_mobile/core/providers/app_providers.dart';
@@ -37,8 +38,11 @@ class _ToolsScreenState extends ConsumerState<ToolsScreen> {
 
   static const List<({String source, String target, String subtitle})>
   _popularCandidates = [
-    (source: 'pdf', target: 'docx', subtitle: 'Document'),
     (source: 'png', target: 'jpg', subtitle: 'Image'),
+    (source: 'jpg', target: 'webp', subtitle: 'Image'),
+    (source: 'pdf', target: 'jpg', subtitle: 'PDF'),
+    (source: 'csv', target: 'json', subtitle: 'Data'),
+    (source: 'pdf', target: 'docx', subtitle: 'Document'),
     (source: 'docx', target: 'pdf', subtitle: 'Office'),
     (source: 'csv', target: 'xlsx', subtitle: 'Data'),
   ];
@@ -164,7 +168,8 @@ class _ToolsScreenState extends ConsumerState<ToolsScreen> {
                 ),
                 const SizedBox(height: AppSpacing.lg),
 
-                if (formatsState is FormatsLoaded &&
+                if (AppConfig.serverToolsEnabled &&
+                    formatsState is FormatsLoaded &&
                     formatsState.isOfflineCache)
                   Padding(
                     padding: const EdgeInsets.only(bottom: AppSpacing.md),
@@ -260,16 +265,20 @@ class _ToolsScreenState extends ConsumerState<ToolsScreen> {
   }) {
     final textTheme = Theme.of(context).textTheme;
 
-    final popular = _popularCandidates.where((pair) {
-      if (!service.isSupported(pair.source, pair.target)) return false;
-      if (query.isEmpty) return true;
-      return pair.source.contains(query) ||
-          pair.target.contains(query) ||
-          '${pair.source} ${pair.target}'.contains(query);
-    }).toList();
+    final popular = _popularCandidates
+        .where((pair) {
+          if (!service.isSupported(pair.source, pair.target)) return false;
+          if (query.isEmpty) return true;
+          return pair.source.contains(query) ||
+              pair.target.contains(query) ||
+              '${pair.source} ${pair.target}'.contains(query);
+        })
+        .take(4)
+        .toList();
 
     final categories = ToolCategoryInfo.all.where((cat) {
       final chips = _formatsForCategory(cat, catalog, service);
+      if (chips.isEmpty) return false;
       if (query.isEmpty) return true;
       return cat.title.toLowerCase().contains(query) ||
           cat.description.toLowerCase().contains(query) ||
@@ -291,7 +300,9 @@ class _ToolsScreenState extends ConsumerState<ToolsScreen> {
               ),
               const SizedBox(height: AppSpacing.xs),
               Text(
-                'Try searching for PDF, PNG, DOCX, or CSV.',
+                AppConfig.serverToolsEnabled
+                    ? 'Try searching for PDF, PNG, DOCX, or CSV.'
+                    : 'Try searching for PDF, PNG, JPG, or CSV.',
                 style: textTheme.bodySmall,
                 textAlign: TextAlign.center,
               ),

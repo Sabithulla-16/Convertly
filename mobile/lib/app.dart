@@ -1,3 +1,4 @@
+import 'package:convertly_mobile/core/config/app_config.dart';
 import 'package:convertly_mobile/core/providers/app_providers.dart';
 import 'package:convertly_mobile/core/theme/app_theme.dart';
 import 'package:convertly_mobile/routing/app_router.dart';
@@ -19,17 +20,21 @@ class _ConvertlyAppState extends ConsumerState<ConvertlyApp> {
     super.initState();
     _lifecycleListener = AppLifecycleListener(
       onPause: () {
-        ref
-            .read(serverStatusProvider.notifier)
-            .setAppInForeground(inForeground: false);
+        if (AppConfig.serverToolsEnabled) {
+          ref
+              .read(serverStatusProvider.notifier)
+              .setAppInForeground(inForeground: false);
+        }
         ref
             .read(conversionControllerProvider.notifier)
             .setAppInForeground(inForeground: false);
       },
       onResume: () {
-        ref
-            .read(serverStatusProvider.notifier)
-            .setAppInForeground(inForeground: true);
+        if (AppConfig.serverToolsEnabled) {
+          ref
+              .read(serverStatusProvider.notifier)
+              .setAppInForeground(inForeground: true);
+        }
         ref
             .read(conversionControllerProvider.notifier)
             .setAppInForeground(inForeground: true);

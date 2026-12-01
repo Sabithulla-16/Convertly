@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:convertly_mobile/core/config/app_config.dart';
 import 'package:convertly_mobile/core/errors/app_error.dart';
 import 'package:convertly_mobile/core/providers/app_providers.dart';
 import 'package:convertly_mobile/core/services/conversion_controller.dart';
@@ -302,6 +303,7 @@ void main() {
   );
 
   group('Step 9 Controller Hardening (503, network drop, resume, streaming)', () {
+    if (!AppConfig.serverToolsEnabled) return;
     test(
       'airplane mode mid-upload of 2nd file produces retryable NetworkError',
       () async {

@@ -1,3 +1,4 @@
+import 'package:convertly_mobile/core/config/app_config.dart';
 import 'package:convertly_mobile/core/errors/app_error.dart';
 import 'package:convertly_mobile/core/services/conversion_controller.dart';
 import 'package:convertly_mobile/core/services/formats_service.dart';
@@ -41,6 +42,7 @@ void main() {
     });
 
     test('completes full happy path from idle to done', () async {
+      if (!AppConfig.serverToolsEnabled) return;
       final controller = ConversionController(
         healthRepository: FakeHealthRepository(),
         formatsService: formatsService,
@@ -108,13 +110,20 @@ void main() {
           openStream: () => const Stream.empty(),
         ),
       );
-      final failed = controller.state as ConversionFailed;
-      expect(failed.error, isA<ValidationError>());
-      expect(failed.error.friendlyMessage, contains('15 MB'));
+      if (AppConfig.serverToolsEnabled) {
+        final failed = controller.state as ConversionFailed;
+        expect(failed.error, isA<ValidationError>());
+        expect(failed.error.friendlyMessage, contains('15 MB'));
+      } else {
+        final failed = controller.state as ConversionFailed;
+        expect(failed.error, isA<ValidationError>());
+        expect(failed.error.friendlyMessage, contains('not supported'));
+      }
       controller.dispose();
     });
 
     test('transitions to ConversionExpired on expired job', () async {
+      if (!AppConfig.serverToolsEnabled) return;
       final now = DateTime.now().toUtc();
       final controller = ConversionController(
         healthRepository: FakeHealthRepository(),

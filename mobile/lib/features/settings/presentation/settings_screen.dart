@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:convertly_mobile/core/config/app_config.dart';
 import 'package:convertly_mobile/core/constants/app_limits.dart';
 import 'package:convertly_mobile/core/constants/app_radius.dart';
 import 'package:convertly_mobile/core/constants/app_spacing.dart';
@@ -229,8 +230,9 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                       _SettingsRow(
                         icon: Symbols.description,
                         title: 'Maximum File Size',
-                        subtitle:
-                            '$maxMb MB general • ${AppLimits.officeMaxFileSizeMb} MB Office',
+                        subtitle: AppConfig.serverToolsEnabled
+                            ? '$maxMb MB general • ${AppLimits.officeMaxFileSizeMb} MB Office'
+                            : '$maxMb MB PDFs • 30 MB images • 25 MB data • 15 MB text',
                         trailingText: '$maxMb MB',
                       ),
                       const Divider(),

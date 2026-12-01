@@ -1,3 +1,4 @@
+import 'package:convertly_mobile/core/config/app_config.dart';
 import 'package:convertly_mobile/core/services/formats_service.dart';
 import 'package:convertly_mobile/data/repositories/fake_repositories.dart';
 import 'package:convertly_mobile/domain/models/format_pair.dart';
@@ -67,23 +68,41 @@ void main() {
       );
     });
 
-    test('returns specific message for oversized PPTX file', () {
-      final file = PickedFileInfo(
-        filename: 'deck.pptx',
-        sizeBytes: (22.4 * 1024 * 1024).round(),
-        declaredExtension: 'pptx',
-        headerBytes: const [0x50, 0x4B, 0x03, 0x04],
-        contentType:
-            'application/vnd.openxmlformats-officedocument.presentationml.presentation',
-        openStream: () => const Stream.empty(),
-      );
+    test('returns specific message for oversized file', () {
+      if (AppConfig.serverToolsEnabled) {
+        final file = PickedFileInfo(
+          filename: 'deck.pptx',
+          sizeBytes: (22.4 * 1024 * 1024).round(),
+          declaredExtension: 'pptx',
+          headerBytes: const [0x50, 0x4B, 0x03, 0x04],
+          contentType:
+              'application/vnd.openxmlformats-officedocument.presentationml.presentation',
+          openStream: () => const Stream.empty(),
+        );
 
-      final result = validator.validate(file);
-      expect(result, isA<FileTooLargeError>());
-      expect(
-        (result as FileTooLargeError).message,
-        'PPTX files must be under 15 MB. Yours is 22.4 MB.',
-      );
+        final result = validator.validate(file);
+        expect(result, isA<FileTooLargeError>());
+        expect(
+          (result as FileTooLargeError).message,
+          'PPTX files must be under 15 MB. Yours is 22.4 MB.',
+        );
+      } else {
+        final file = PickedFileInfo(
+          filename: 'book.pdf',
+          sizeBytes: (55.0 * 1024 * 1024).round(),
+          declaredExtension: 'pdf',
+          headerBytes: const [0x25, 0x50, 0x44, 0x46],
+          contentType: 'application/pdf',
+          openStream: () => const Stream.empty(),
+        );
+
+        final result = validator.validate(file);
+        expect(result, isA<FileTooLargeError>());
+        expect(
+          (result as FileTooLargeError).message,
+          'PDF files must be under 50 MB. Yours is 55.0 MB.',
+        );
+      }
     });
 
     test('returns closest supported suggestions for unsupported extension', () {

@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:convertly_mobile/core/config/app_config.dart';
 import 'package:convertly_mobile/core/constants/app_radius.dart';
 import 'package:convertly_mobile/core/constants/app_spacing.dart';
 import 'package:convertly_mobile/core/providers/app_providers.dart';
@@ -622,13 +623,16 @@ class _QuickToolsGrid extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final visibleItems = AppConfig.serverToolsEnabled
+        ? _items
+        : _items.where((item) => item.id != 'office').toList(growable: false);
     return LayoutBuilder(
       builder: (context, constraints) {
         final itemWidth = (constraints.maxWidth - AppSpacing.md) / 2;
         return Wrap(
           spacing: AppSpacing.md,
           runSpacing: AppSpacing.md,
-          children: _items.map((item) {
+          children: visibleItems.map((item) {
             final execClass = item.id == 'office'
                 ? ToolExecutionClass.serverOnly
                 : ToolExecutionClass.local;

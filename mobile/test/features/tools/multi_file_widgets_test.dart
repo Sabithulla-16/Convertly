@@ -1,3 +1,4 @@
+import 'package:convertly_mobile/core/config/app_config.dart';
 import 'package:convertly_mobile/core/services/formats_service.dart';
 import 'package:convertly_mobile/core/theme/app_theme.dart';
 import 'package:convertly_mobile/core/utils/file_format_utils.dart';
@@ -151,7 +152,13 @@ void main() {
       );
       expect(pdfOps.any((op) => op.id == 'merge_pdf'), isTrue);
       expect(pdfOps.any((op) => op.id == 'split_pdf'), isTrue);
-      expect(pdfOps.any((op) => op.id == 'pdf_to_jpg'), isFalse);
+      expect(
+        pdfOps.any((op) => op.id == 'pdf_to_jpg'),
+        !AppConfig.serverToolsEnabled,
+      );
+      if (!AppConfig.serverToolsEnabled) {
+        expect(pdfOps.any((op) => op.id == 'compress_pdf'), isFalse);
+      }
     },
   );
 }

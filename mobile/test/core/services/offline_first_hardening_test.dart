@@ -1,5 +1,6 @@
 import 'dart:convert';
 
+import 'package:convertly_mobile/core/config/app_config.dart';
 import 'package:convertly_mobile/core/providers/app_providers.dart';
 import 'package:convertly_mobile/core/services/conversion_controller.dart';
 import 'package:convertly_mobile/core/services/formats_service.dart';
@@ -141,6 +142,7 @@ void main() {
   testWidgets(
     'Offline start locks Office tools, waking shows Server starting, ready unlocks live',
     (tester) async {
+      if (!AppConfig.serverToolsEnabled) return;
       SharedPreferences.setMockInitialValues({});
       final prefs = await SharedPreferences.getInstance();
       final formatsService = FormatsService(

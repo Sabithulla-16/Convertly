@@ -1,5 +1,7 @@
 # Convertly – Complete Mobile App UI Context
 
+> **v1.0.0 Release Mode (Offline / Local-Only):** Convertly v1.0.0 ships with `AppConfig.serverToolsEnabled = false` (`SERVER_TOOLS=false`). All conversions and Document Scanner captures run 100% on-device with no backend calls, no `ServerMonitor`, and no server-only tools (`Office Converter` and server-only pairs are hidden).
+
 **Convertly** is a universal file conversion mobile application that allows users to convert documents, images, PDFs, Office files, text files, and structured data between supported formats.
 
 The application follows a simple approach: users select a file, choose the desired output format, start conversion, monitor its progress, and download the converted file.

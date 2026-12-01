@@ -1,3 +1,4 @@
+import 'package:convertly_mobile/core/config/app_config.dart';
 import 'package:convertly_mobile/core/providers/app_providers.dart';
 import 'package:convertly_mobile/core/services/engine_router.dart';
 import 'package:convertly_mobile/domain/models/tool_availability.dart';
@@ -37,12 +38,18 @@ final ProviderFamily<ToolAvailability, ToolAvailabilityQuery>
 toolAvailabilityProvider =
     Provider.family<ToolAvailability, ToolAvailabilityQuery>((ref, query) {
       final router = ref.watch(engineRouterProvider);
-      final serverStatus = ref.watch(serverStatusProvider);
       final execClass = router.executionClassFor(
         query.sourceFormat,
         query.targetFormat,
         action: query.action,
       );
+      if (!AppConfig.serverToolsEnabled) {
+        return ToolAvailability(
+          status: ToolAvailabilityStatus.available,
+          executionClass: execClass,
+        );
+      }
+      final serverStatus = ref.watch(serverStatusProvider);
       return ToolAvailability.compute(
         executionClass: execClass,
         serverStatus: serverStatus,
@@ -55,6 +62,12 @@ toolAvailabilityProvider =
 final ProviderFamily<ToolAvailability, ToolExecutionClass>
 executionClassAvailabilityProvider =
     Provider.family<ToolAvailability, ToolExecutionClass>((ref, execClass) {
+      if (!AppConfig.serverToolsEnabled) {
+        return ToolAvailability(
+          status: ToolAvailabilityStatus.available,
+          executionClass: execClass,
+        );
+      }
       final router = ref.watch(engineRouterProvider);
       final serverStatus = ref.watch(serverStatusProvider);
       return ToolAvailability.compute(

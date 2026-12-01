@@ -2,7 +2,7 @@
 
 Tick every box before publishing. Anything you cannot tick is either fixed first or written down as a known limitation.
 
-Scope of v1.0.0: Supabase-based flow (upload, job, poll, download). The direct "no storage" mode comes later.
+Scope of v1.0.0: **100% offline, on-device mode** (`AppConfig.serverToolsEnabled = false`). All visible conversions and Document Scanner captures run locally on the device; server-only tools, `ServerMonitor`, `INTERNET` permission, and backend/Supabase/Render flows are disabled for v1.0.0 (see `docs/server-tools-reenable.md` for future server re-enablement).
 
 ---
 

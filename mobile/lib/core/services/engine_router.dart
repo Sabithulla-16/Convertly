@@ -1,3 +1,4 @@
+import 'package:convertly_mobile/core/config/app_config.dart';
 import 'package:convertly_mobile/core/services/conversion_engine.dart';
 import 'package:convertly_mobile/core/services/formats_service.dart';
 import 'package:convertly_mobile/core/services/local_engine.dart';
@@ -46,6 +47,16 @@ class EngineRouter {
     String targetFormat, {
     String? action,
   }) {
+    if (!AppConfig.serverToolsEnabled) {
+      return _localEngine.hasHandler(
+            sourceFormat,
+            targetFormat,
+            action: action,
+          )
+          ? _localEngine
+          : null;
+    }
+
     final execClass = executionClassFor(
       sourceFormat,
       targetFormat,
@@ -111,6 +122,13 @@ class EngineRouter {
     String targetFormat, {
     String? action,
   }) {
+    if (!AppConfig.serverToolsEnabled) {
+      return _localEngine.hasHandler(
+        sourceFormat,
+        targetFormat,
+        action: action,
+      );
+    }
     return _localEngine.supports(sourceFormat, targetFormat, action: action) ||
         _formatsService.isSupported(sourceFormat, targetFormat);
   }

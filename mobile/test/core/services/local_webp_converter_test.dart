@@ -1,6 +1,7 @@
 import 'dart:io';
 import 'dart:typed_data';
 
+import 'package:convertly_mobile/core/config/app_config.dart';
 import 'package:convertly_mobile/core/errors/app_error.dart';
 import 'package:convertly_mobile/core/services/conversion_controller.dart';
 import 'package:convertly_mobile/core/services/formats_service.dart';
@@ -122,23 +123,43 @@ void main() {
       localEngine: failingLocalEngine,
     );
 
-    final doneFuture = controller.stream.firstWhere(
-      (s) => s is ConversionDone,
-    );
-    final pngBytes = img.encodePng(img.Image(width: 8, height: 8));
-    await controller.startConversion(
-      ConversionInput(
-        filename: 'photo.png',
-        sizeBytes: pngBytes.length,
-        sourceFormat: 'png',
-        targetFormat: 'webp',
-        contentType: 'image/png',
-        openStream: () => Stream.value(pngBytes),
-      ),
-    );
+    if (AppConfig.serverToolsEnabled) {
+      final doneFuture = controller.stream.firstWhere(
+        (s) => s is ConversionDone,
+      );
+      final pngBytes = img.encodePng(img.Image(width: 8, height: 8));
+      await controller.startConversion(
+        ConversionInput(
+          filename: 'photo.png',
+          sizeBytes: pngBytes.length,
+          sourceFormat: 'png',
+          targetFormat: 'webp',
+          contentType: 'image/png',
+          openStream: () => Stream.value(pngBytes),
+        ),
+      );
 
-    final done = await doneFuture as ConversionDone;
-    expect(done.job.status.name, 'done');
+      final done = await doneFuture as ConversionDone;
+      expect(done.job.status.name, 'done');
+    } else {
+      final failedFuture = controller.stream.firstWhere(
+        (s) => s is ConversionFailed,
+      );
+      final pngBytes = img.encodePng(img.Image(width: 8, height: 8));
+      await controller.startConversion(
+        ConversionInput(
+          filename: 'photo.png',
+          sizeBytes: pngBytes.length,
+          sourceFormat: 'png',
+          targetFormat: 'webp',
+          contentType: 'image/png',
+          openStream: () => Stream.value(pngBytes),
+        ),
+      );
+
+      final failed = await failedFuture as ConversionFailed;
+      expect(failed.error.friendlyMessage, contains('WebP'));
+    }
     controller.dispose();
   });
 }

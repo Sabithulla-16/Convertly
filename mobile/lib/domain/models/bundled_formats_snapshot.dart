@@ -1,3 +1,4 @@
+import 'package:convertly_mobile/core/config/app_config.dart';
 import 'package:convertly_mobile/domain/models/format_pair.dart';
 import 'package:convertly_mobile/domain/models/formats_catalog.dart';
 import 'package:convertly_mobile/domain/models/tool_execution_class.dart';
@@ -51,17 +52,19 @@ abstract final class BundledFormatsSnapshot {
       }
     }
 
-    for (final (src, dst, converter, bestEffort) in _serverPairs) {
-      final key = '$src->$dst';
-      if (seen.add(key)) {
-        pairs.add(
-          FormatPair(
-            source: src,
-            target: dst,
-            converter: converter,
-            bestEffort: bestEffort,
-          ),
-        );
+    if (AppConfig.serverToolsEnabled) {
+      for (final (src, dst, converter, bestEffort) in _serverPairs) {
+        final key = '$src->$dst';
+        if (seen.add(key)) {
+          pairs.add(
+            FormatPair(
+              source: src,
+              target: dst,
+              converter: converter,
+              bestEffort: bestEffort,
+            ),
+          );
+        }
       }
     }
 

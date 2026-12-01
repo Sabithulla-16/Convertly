@@ -424,10 +424,7 @@ class _ToolOperationScreenState extends ConsumerState<ToolOperationScreen> {
     final colors = context.appColors;
     final textTheme = Theme.of(context).textTheme;
     final formatsService = ref.watch(formatsServiceProvider);
-    final isSupported = formatsService.isSupported(
-      op.sourceFormat,
-      op.targetFormat,
-    );
+    final isSupported = ToolOperationsCatalog.isAvailable(op, formatsService);
     final perFileLimitMb =
         (formatsService.limitsFor(op.sourceFormat) / (1024 * 1024)).round();
     final overallLimitMb = formatsService.overallMaxFileSizeMb;

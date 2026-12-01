@@ -1,3 +1,4 @@
+import 'package:convertly_mobile/core/config/app_config.dart';
 import 'package:convertly_mobile/core/providers/app_providers.dart';
 import 'package:convertly_mobile/core/services/formats_service.dart';
 import 'package:convertly_mobile/core/services/formats_state_provider.dart';
@@ -84,7 +85,10 @@ void main() {
         expect(find.text('Split PDF'), findsOneWidget);
         expect(find.text('Extract Pages'), findsOneWidget);
         expect(find.text('Rotate PDF'), findsOneWidget);
-        expect(find.text('Compress PDF'), findsOneWidget);
+        expect(
+          find.text('Compress PDF'),
+          AppConfig.serverToolsEnabled ? findsOneWidget : findsNothing,
+        );
         expect(find.text('Protect PDF'), findsOneWidget);
         expect(find.text('Unlock PDF'), findsOneWidget);
 
@@ -110,7 +114,10 @@ void main() {
   testWidgets(
     'CategoryDetailScreen shows empty state when category has no pairs',
     (tester) async {
-      await pumpCategory(tester, categoryId: 'text');
+      await pumpCategory(
+        tester,
+        categoryId: AppConfig.serverToolsEnabled ? 'text' : 'office',
+      );
       expect(
         find.text('No conversions available in this category yet.'),
         findsOneWidget,

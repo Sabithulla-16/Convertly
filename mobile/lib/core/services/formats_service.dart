@@ -1,5 +1,6 @@
 import 'dart:convert';
 
+import 'package:convertly_mobile/core/config/app_config.dart';
 import 'package:convertly_mobile/core/constants/app_limits.dart';
 import 'package:convertly_mobile/core/utils/file_format_utils.dart';
 import 'package:convertly_mobile/data/dtos/formats_dto.dart';
@@ -41,6 +42,9 @@ class FormatsService {
 
   /// Loads cached formats from disk into memory without hitting the network.
   FormatsCatalog? loadFromDisk() {
+    if (!AppConfig.serverToolsEnabled) {
+      return _memoryCache ??= BundledFormatsSnapshot.build();
+    }
     if (_memoryCache != null) return _memoryCache;
     final raw = _prefs.getString(_cacheKey);
     if (raw == null || raw.isEmpty) return null;
@@ -101,6 +105,9 @@ class FormatsService {
 
   /// Fetches `/formats` from the backend and updates memory + disk cache.
   Future<FormatsCatalog> refresh() async {
+    if (!AppConfig.serverToolsEnabled) {
+      return loadFromDiskOrSnapshot();
+    }
     final catalog = await _repository.fetchFormats();
     _memoryCache = catalog;
     final dto = FormatsResponseDto(

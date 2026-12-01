@@ -1,3 +1,4 @@
+import 'package:convertly_mobile/core/config/app_config.dart';
 import 'package:convertly_mobile/core/services/formats_service.dart';
 import 'package:convertly_mobile/core/utils/file_format_utils.dart';
 import 'package:convertly_mobile/data/repositories/fake_repositories.dart';
@@ -40,11 +41,19 @@ void main() {
     });
 
     test('targetsFor and isSupported query catalog accurately', () {
-      expect(service.targetsFor('PNG'), ['jpg', 'webp']);
-      expect(service.isSupported('.png', 'JPG'), isTrue);
-      expect(service.isSupported('png', 'docx'), isFalse);
-      expect(service.isBestEffort('pptx', 'pdf'), isTrue);
-      expect(service.isBestEffort('png', 'jpg'), isFalse);
+      if (AppConfig.serverToolsEnabled) {
+        expect(service.targetsFor('PNG'), ['jpg', 'webp']);
+        expect(service.isSupported('.png', 'JPG'), isTrue);
+        expect(service.isSupported('png', 'docx'), isFalse);
+        expect(service.isBestEffort('pptx', 'pdf'), isTrue);
+        expect(service.isBestEffort('png', 'jpg'), isFalse);
+      } else {
+        expect(service.targetsFor('PNG'), containsAll(['jpg', 'webp']));
+        expect(service.isSupported('.png', 'JPG'), isTrue);
+        expect(service.isSupported('png', 'docx'), isFalse);
+        expect(service.isSupported('pptx', 'pdf'), isFalse);
+        expect(service.isBestEffort('png', 'jpg'), isFalse);
+      }
     });
 
     test('categoryOf maps extensions to expected categories', () {
@@ -56,10 +65,13 @@ void main() {
     });
 
     test(
-      'limitsFor applies 15 MB Office fallback and 50 MB general fallback',
+      'limitsFor applies per-format limits and fallbacks accurately',
       () {
         expect(service.limitsFor('pptx'), 15 * 1024 * 1024);
-        expect(service.limitsFor('png'), 50 * 1024 * 1024);
+        expect(
+          service.limitsFor('png'),
+          (AppConfig.serverToolsEnabled ? 50 : 30) * 1024 * 1024,
+        );
       },
     );
 
@@ -68,10 +80,12 @@ void main() {
         repository: FakeFormatsRepository(),
         prefs: prefs,
       );
-      expect(offlineService.hasCachedCatalog, isTrue);
+      if (AppConfig.serverToolsEnabled) {
+        expect(offlineService.hasCachedCatalog, isTrue);
+      }
       final loaded = offlineService.loadFromDisk();
       expect(loaded, isNotNull);
-      expect(offlineService.targetsFor('png'), ['jpg', 'webp']);
+      expect(offlineService.targetsFor('png'), containsAll(['jpg', 'webp']));
     });
   });
 }

@@ -1,3 +1,4 @@
+import 'package:convertly_mobile/core/config/app_config.dart';
 import 'package:convertly_mobile/core/errors/app_error.dart';
 import 'package:convertly_mobile/core/services/conversion_controller.dart';
 import 'package:convertly_mobile/core/services/formats_service.dart';
@@ -78,6 +79,7 @@ void main() {
     test(
       'uploads multiple files sequentially and passes extra_input_paths',
       () async {
+        if (!AppConfig.serverToolsEnabled) return;
         final jobsRepo = _CapturingJobsRepository();
         final controller = ConversionController(
           healthRepository: FakeHealthRepository(),
@@ -132,6 +134,7 @@ void main() {
     );
 
     test('rejects multi-file batch exceeding overall 50 MB limit', () async {
+      if (!AppConfig.serverToolsEnabled) return;
       final controller = ConversionController(
         healthRepository: FakeHealthRepository(),
         formatsService: formatsService,

@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:convertly_mobile/core/config/app_config.dart';
 import 'package:convertly_mobile/core/errors/app_error.dart';
 import 'package:convertly_mobile/core/providers/app_providers.dart';
 import 'package:convertly_mobile/core/services/file_picker_service.dart';
@@ -50,6 +51,14 @@ class FormatsCatalogNotifier extends StateNotifier<FormatsCatalogState> {
   }
 
   Future<void> load({bool forceRefresh = false}) async {
+    if (!AppConfig.serverToolsEnabled) {
+      state = FormatsLoaded(
+        catalog: _service.loadFromDiskOrSnapshot(),
+        isOfflineCache: false,
+      );
+      return;
+    }
+
     if (!forceRefresh &&
         _service.currentCatalog != null &&
         !_service.currentCatalog!.isSnapshot) {
@@ -87,16 +96,18 @@ final formatsCatalogProvider =
     StateNotifierProvider<FormatsCatalogNotifier, FormatsCatalogState>((ref) {
       final service = ref.watch(formatsServiceProvider);
       final notifier = FormatsCatalogNotifier(service);
-      ref.listen<ServerStatusState>(serverStatusProvider, (previous, next) {
-        if (next is ServerReady && previous is! ServerReady) {
-          final current = service.currentCatalog;
-          if (current != null && !current.isSnapshot) {
-            notifier.syncFromService();
-          } else {
-            unawaited(notifier.load(forceRefresh: true));
+      if (AppConfig.serverToolsEnabled) {
+        ref.listen<ServerStatusState>(serverStatusProvider, (previous, next) {
+          if (next is ServerReady && previous is! ServerReady) {
+            final current = service.currentCatalog;
+            if (current != null && !current.isSnapshot) {
+              notifier.syncFromService();
+            } else {
+              unawaited(notifier.load(forceRefresh: true));
+            }
           }
-        }
-      });
+        });
+      }
       return notifier;
     });
 

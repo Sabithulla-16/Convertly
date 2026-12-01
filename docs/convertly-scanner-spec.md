@@ -1,3 +1,5 @@
+> **v1.0.0 Release Mode (Offline / Local-Only):** Convertly v1.0.0 runs 100% offline (`SERVER_TOOLS=false`). Document Scanner captures, OpenCV edge detection, filters, and PDF/image exports all run strictly on-device with no network permission or uploads.
+
 You are continuing work on the Convertly Flutter app (existing architecture: Riverpod, go_router, dio, DTO/domain separation; existing design tokens, fonts and Material Symbols Outlined icons; backend on Render, optional local engine). Read docs/convertly-ui-spec.md, docs/convertly-release-checklist.md, docs/convertly-legal-content.md and docs/convertly-scanner-spec.md (the scanner designs, made in Stitch) before starting.
 
 # 0. OPERATING MODE (applies to every task)

@@ -1,5 +1,7 @@
+import 'package:convertly_mobile/core/config/app_config.dart';
 import 'package:convertly_mobile/core/services/formats_service.dart';
 import 'package:convertly_mobile/core/utils/file_format_utils.dart';
+import 'package:convertly_mobile/domain/models/tool_execution_class.dart';
 import 'package:flutter/material.dart';
 import 'package:material_symbols_icons/symbols.dart';
 
@@ -468,17 +470,27 @@ abstract final class ToolOperationsCatalog {
     ),
   ];
 
+  /// Returns whether [op] is available under the current build configuration.
+  static bool isAvailable(ToolOperation op, FormatsService service) {
+    if (!AppConfig.serverToolsEnabled) {
+      if (op.id == 'compress_pdf') return false;
+      return LocalCapabilitiesCatalog.find(
+            op.sourceFormat,
+            op.targetFormat,
+            action: op.action,
+          ) !=
+          null;
+    }
+    return service.isSupported(op.sourceFormat, op.targetFormat);
+  }
+
   /// Returns only operations whose `(sourceFormat -> targetFormat)` pair is supported by [service].
   static List<ToolOperation> supportedForCategory(
     FormatCategory category,
     FormatsService service,
   ) {
     return all
-        .where(
-          (op) =>
-              op.category == category &&
-              service.isSupported(op.sourceFormat, op.targetFormat),
-        )
+        .where((op) => op.category == category && isAvailable(op, service))
         .toList();
   }
 

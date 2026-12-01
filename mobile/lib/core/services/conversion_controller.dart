@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:convertly_mobile/core/config/app_config.dart';
 import 'package:convertly_mobile/core/errors/app_error.dart';
 import 'package:convertly_mobile/core/services/conversion_engine.dart';
 import 'package:convertly_mobile/core/services/engine_router.dart';
@@ -60,6 +61,7 @@ class ConversionController extends StateNotifier<ConversionState> {
   Map<String, dynamic> _lastExtraOptions = const {};
 
   bool get hasPersistedJob {
+    if (!AppConfig.serverToolsEnabled) return false;
     final saved = _prefs.getString(_activeJobIdKey);
     return saved != null && saved.isNotEmpty;
   }
@@ -126,7 +128,8 @@ class ConversionController extends StateNotifier<ConversionState> {
         .convert(inputs, extraOptions: extraOptions)
         .listen(
           (nextState) {
-            if (nextState is ConversionFailed &&
+            if (AppConfig.serverToolsEnabled &&
+                nextState is ConversionFailed &&
                 !fellBackToRemote &&
                 engine.type == ConversionEngineType.local &&
                 dst == 'webp' &&
@@ -207,6 +210,10 @@ class ConversionController extends StateNotifier<ConversionState> {
 
   /// Resumes a previously persisted remote job ID if the app was killed mid-conversion.
   Future<bool> resumePersistedJobIfAny() async {
+    if (!AppConfig.serverToolsEnabled) {
+      await _prefs.remove(_activeJobIdKey);
+      return false;
+    }
     _activeEngine = _router.remoteEngine;
     await _engineSub?.cancel();
     _engineSub = _router.remoteEngine.progressStream.map((p) => p.state).listen(

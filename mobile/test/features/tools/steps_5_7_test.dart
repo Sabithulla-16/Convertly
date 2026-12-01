@@ -1,3 +1,4 @@
+import 'package:convertly_mobile/core/config/app_config.dart';
 import 'package:convertly_mobile/core/providers/app_providers.dart';
 import 'package:convertly_mobile/core/services/conversion_controller.dart';
 import 'package:convertly_mobile/core/services/download_io_helper.dart'
@@ -161,6 +162,7 @@ void main() {
   }
 
   testWidgets('Step 5: Compress PDF submits preset', (tester) async {
+    if (!AppConfig.serverToolsEnabled) return;
     MultiFileConversionInput? captured;
     await pumpTool(
       tester,
@@ -308,7 +310,7 @@ void main() {
           home: ConversionSetupScreen(
             initialFile: _pdfFile('doc.pdf'),
             preselectedSource: 'pdf',
-            preselectedTarget: 'docx',
+            preselectedTarget: AppConfig.serverToolsEnabled ? 'docx' : 'txt',
           ),
         ),
       ),

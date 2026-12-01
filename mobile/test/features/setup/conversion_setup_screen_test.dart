@@ -1,3 +1,4 @@
+import 'package:convertly_mobile/core/config/app_config.dart';
 import 'package:convertly_mobile/core/providers/app_providers.dart';
 import 'package:convertly_mobile/core/services/formats_service.dart';
 import 'package:convertly_mobile/core/services/formats_state_provider.dart';
@@ -119,26 +120,38 @@ void main() {
 
         expect(find.text('Step 2 of 3'), findsOneWidget);
         expect(find.textContaining('.pdf'), findsWidgets);
-        expect(find.text('DOCX'), findsWidgets);
-        expect(find.text('TXT'), findsOneWidget);
-        expect(find.text('Convert to DOCX'), findsOneWidget);
-        expect(find.textContaining('Best-effort conversion'), findsNothing);
+        if (AppConfig.serverToolsEnabled) {
+          expect(find.text('DOCX'), findsWidgets);
+          expect(find.text('TXT'), findsOneWidget);
+          expect(find.text('Convert to DOCX'), findsOneWidget);
+          expect(find.textContaining('Best-effort conversion'), findsNothing);
 
-        // Select TXT (which has bestEffort: true)
-        await tester.tap(find.text('TXT'));
-        await tester.pumpAndSettle();
-        await tester.drag(find.byType(ListView), const Offset(0, -300));
-        await tester.pumpAndSettle();
+          // Select TXT (which has bestEffort: true)
+          await tester.tap(find.text('TXT'));
+          await tester.pumpAndSettle();
+          await tester.drag(find.byType(ListView), const Offset(0, -300));
+          await tester.pumpAndSettle();
 
-        expect(find.text('Convert to TXT'), findsOneWidget);
-        expect(find.textContaining('Best-effort conversion'), findsOneWidget);
-        expect(prefs.getString('settings.last_target.pdf'), 'txt');
+          expect(find.text('Convert to TXT'), findsOneWidget);
+          expect(find.textContaining('Best-effort conversion'), findsOneWidget);
+          expect(prefs.getString('settings.last_target.pdf'), 'txt');
+        } else {
+          expect(find.text('DOCX'), findsNothing);
+          expect(find.text('JPG'), findsWidgets);
+          expect(find.text('TXT'), findsWidgets);
+          await tester.tap(find.text('TXT'));
+          await tester.pumpAndSettle();
+          await tester.drag(find.byType(ListView), const Offset(0, -300));
+          await tester.pumpAndSettle();
+          expect(find.text('Convert to TXT'), findsOneWidget);
+          expect(prefs.getString('settings.last_target.pdf'), 'txt');
+        }
       }
     },
   );
 
   testWidgets(
-    'ConversionSetupScreen handles preselected route params and offline disabled state for server-only pairs',
+    'ConversionSetupScreen handles preselected route params and falls back safely in local-only mode',
     (tester) async {
       await pumpSetup(
         tester,
@@ -150,11 +163,19 @@ void main() {
       expect(find.text('No file selected'), findsOneWidget);
       await tester.drag(find.byType(ListView), const Offset(0, -300));
       await tester.pumpAndSettle();
-      expect(find.text('Convert to DOCX'), findsOneWidget);
-      expect(
-        find.text('This conversion needs an internet connection.'),
-        findsOneWidget,
-      );
+      if (AppConfig.serverToolsEnabled) {
+        expect(find.text('Convert to DOCX'), findsOneWidget);
+        expect(
+          find.text('This conversion needs an internet connection.'),
+          findsOneWidget,
+        );
+      } else {
+        expect(find.text('Convert to DOCX'), findsNothing);
+        expect(
+          find.text('This conversion needs an internet connection.'),
+          findsNothing,
+        );
+      }
     },
   );
 }

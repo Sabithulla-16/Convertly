@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:convertly_mobile/core/config/app_config.dart';
 import 'package:convertly_mobile/core/network/api_client.dart';
 import 'package:convertly_mobile/core/services/conversion_controller.dart';
 import 'package:convertly_mobile/core/services/download_service.dart';
@@ -118,7 +119,9 @@ final serverStatusProvider =
         healthRepository: ref.watch(healthRepositoryProvider),
         formatsService: ref.watch(formatsServiceProvider),
       );
-      unawaited(notifier.start());
+      if (AppConfig.serverToolsEnabled) {
+        unawaited(notifier.start());
+      }
       return notifier;
     });
 
