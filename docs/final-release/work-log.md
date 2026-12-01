@@ -40,3 +40,23 @@
 - Updated `docs/compliance/rating-answers.md` and `docs/compliance/final-report.md`.
 - Created `docs/privacy-policy/index.html` (self-contained static HTML with `prefers-color-scheme` light/dark, zero external requests) and `docs/compliance/privacy-hosting.md`.
 - Updated `docs/convertly-ui-spec.md`, `docs/convertly-release-checklist.md`, and `docs/convertly-scanner-spec.md` for local-only v1.0.0.
+
+---
+
+## Part 4: Production-Readiness Audit & Fix Loop (2026-12-01)
+- Completed `docs/final-release/audit-1.md` and `docs/final-release/audit-2.md` across Areas A–I.
+- Fixed `F-01` (added root `README.md` and `docs/README.md`), `F-02` (added `store-listing.md` catalog-matching test in `mobile/test/core/config/local_only_mode_test.dart`), and `F-07` (added `open-decisions.md`, `runbook.md`, `smoke-test.md`).
+- Committed as `d0dcf27`.
+
+---
+
+## Part 5: Full Rebuild & Manifest Verification (2026-12-01)
+- Ran `flutter clean`, `flutter pub get`, `flutter analyze` (0 issues), and `flutter test` (`185 / 185` passed).
+- Built split-per-ABI APKs (`armeabi-v7a` `30.1 MB`, `arm64-v8a` `37.2 MB`, `x86_64` `43.1 MB`) and `app-release.aab` (`82.2 MB`) with `--obfuscate --split-debug-info=...` (without `--no-tree-shake-icons`).
+- Verified merged release `AndroidManifest.xml` has zero `INTERNET` / `ACCESS_NETWORK_STATE` / `READ_MEDIA_*` / `RECORD_AUDIO` permissions, `targetSdkVersion="36"`, `minSdkVersion="24"`, `allowBackup="false"`.
+- Verified `ServerStatusNotifier`, `RemoteEngine`, and `ApiClient` are absent from `lib/arm64-v8a/libapp.so`.
+
+---
+
+## Part 6: Final Report (2026-12-01)
+- Wrote `docs/final-release/final-report.md` with verdict **GO WITH CONDITIONS**.
