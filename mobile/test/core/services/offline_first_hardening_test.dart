@@ -91,6 +91,7 @@ class _MutableServerNotifier extends ServerStatusNotifier {
     state = initial;
   }
 
+  // ignore: use_setters_to_change_properties, test helper method
   void emit(ServerStatusState next) => state = next;
 }
 

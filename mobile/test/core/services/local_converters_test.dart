@@ -44,7 +44,7 @@ void main() {
   });
 
   tearDown(() async {
-    if (await tempDir.exists()) {
+    if (tempDir.existsSync()) {
       await tempDir.delete(recursive: true);
     }
   });
@@ -196,7 +196,6 @@ void main() {
       final pdf2 = await _writeSamplePdf(
         tempDir,
         'b.pdf',
-        pages: 1,
         textPrefix: 'Beta',
       );
 
@@ -337,7 +336,6 @@ void main() {
       final pdfFile = await _writeSamplePdf(
         tempDir,
         'text.pdf',
-        pages: 1,
         textPrefix: 'ConvertlyOffline',
       );
       final txtOut = '${tempDir.path}/out.txt';
@@ -353,7 +351,7 @@ void main() {
         (_, _, _) {},
       );
       expect(res.outputSizeBytes, greaterThanOrEqualTo(0));
-      expect(await File(txtOut).exists(), isTrue);
+      expect(File(txtOut).existsSync(), isTrue);
     });
   });
 

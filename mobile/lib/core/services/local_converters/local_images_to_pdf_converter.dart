@@ -80,7 +80,7 @@ abstract final class LocalImagesToPdfConverter {
           pageFormat: pageFormat,
           margin: pw.EdgeInsets.zero,
           build: (_) => pw.Center(
-            child: pw.Image(pdfImage, fit: pw.BoxFit.contain),
+            child: pw.Image(pdfImage),
           ),
         ),
       );
@@ -90,7 +90,7 @@ abstract final class LocalImagesToPdfConverter {
     final pdfBytes = await doc.save();
     final outFile = File(request.outputPath);
     await outFile.writeAsBytes(pdfBytes, flush: true);
-    onProgress(total, total, 1.0);
+    onProgress(total, total, 1);
 
     return LocalIsolateCompleted(
       outputPath: outFile.path,

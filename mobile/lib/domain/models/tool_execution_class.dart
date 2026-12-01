@@ -121,137 +121,123 @@ abstract final class LocalCapabilitiesCatalog {
           executionClass: ToolExecutionClass.local,
           maxFileSizeMb: 30,
           maxTotalSizeMb: 80,
-          maxImages: 25,
         ),
       );
     }
 
     // SVG -> PNG (and raster targets) — Class A
-    items.add(
-      const LocalToolCapability(
-        sourceFormat: 'svg',
-        targetFormat: 'png',
-        executionClass: ToolExecutionClass.local,
-        maxFileSizeMb: 15,
-      ),
-    );
-
-    // PDF operations — Class A
-    items.addAll(const [
-      LocalToolCapability(
-        sourceFormat: 'pdf',
-        targetFormat: 'pdf',
-        action: 'merge',
-        executionClass: ToolExecutionClass.local,
-        maxFileSizeMb: 50,
-        maxTotalSizeMb: 100,
-        maxPages: 300,
-      ),
-      LocalToolCapability(
-        sourceFormat: 'pdf',
-        targetFormat: 'zip',
-        action: 'split',
-        executionClass: ToolExecutionClass.local,
-        maxFileSizeMb: 50,
-        maxPages: 300,
-      ),
-      LocalToolCapability(
-        sourceFormat: 'pdf',
-        targetFormat: 'pdf',
-        action: 'extract',
-        executionClass: ToolExecutionClass.local,
-        maxFileSizeMb: 50,
-        maxPages: 300,
-      ),
-      LocalToolCapability(
-        sourceFormat: 'pdf',
-        targetFormat: 'pdf',
-        action: 'rotate',
-        executionClass: ToolExecutionClass.local,
-        maxFileSizeMb: 50,
-        maxPages: 300,
-      ),
-      LocalToolCapability(
-        sourceFormat: 'pdf',
-        targetFormat: 'pdf',
-        action: 'protect',
-        executionClass: ToolExecutionClass.local,
-        maxFileSizeMb: 50,
-        maxPages: 300,
-      ),
-      LocalToolCapability(
-        sourceFormat: 'pdf',
-        targetFormat: 'pdf',
-        action: 'unlock',
-        executionClass: ToolExecutionClass.local,
-        maxFileSizeMb: 50,
-        maxPages: 300,
-      ),
-      LocalToolCapability(
-        sourceFormat: 'pdf',
-        targetFormat: 'jpg',
-        action: 'images',
-        executionClass: ToolExecutionClass.local,
-        maxFileSizeMb: 50,
-        maxPages: 100,
-      ),
-      LocalToolCapability(
-        sourceFormat: 'pdf',
-        targetFormat: 'png',
-        action: 'images',
-        executionClass: ToolExecutionClass.local,
-        maxFileSizeMb: 50,
-        maxPages: 100,
-      ),
-      LocalToolCapability(
-        sourceFormat: 'pdf',
-        targetFormat: 'txt',
-        executionClass: ToolExecutionClass.local,
-        maxFileSizeMb: 50,
-        maxPages: 300,
-      ),
-      LocalToolCapability(
-        sourceFormat: 'pdf',
-        targetFormat: 'pdf',
-        action: 'compress',
-        executionClass: ToolExecutionClass.localWithCaveat,
-        maxFileSizeMb: 50,
-        maxPages: 200,
-      ),
-      // XLSX <-> CSV, Markdown -> HTML, TXT/HTML -> PDF
-      LocalToolCapability(
-        sourceFormat: 'xlsx',
-        targetFormat: 'csv',
-        executionClass: ToolExecutionClass.local,
-        maxFileSizeMb: 25,
-      ),
-      LocalToolCapability(
-        sourceFormat: 'csv',
-        targetFormat: 'xlsx',
-        executionClass: ToolExecutionClass.local,
-        maxFileSizeMb: 25,
-      ),
-      LocalToolCapability(
-        sourceFormat: 'md',
-        targetFormat: 'html',
-        executionClass: ToolExecutionClass.local,
-        maxFileSizeMb: 15,
-      ),
-      LocalToolCapability(
-        sourceFormat: 'txt',
-        targetFormat: 'pdf',
-        executionClass: ToolExecutionClass.local,
-        maxFileSizeMb: 15,
-        maxPages: 200,
-      ),
-      LocalToolCapability(
-        sourceFormat: 'html',
-        targetFormat: 'pdf',
-        executionClass: ToolExecutionClass.localWithCaveat,
-        maxFileSizeMb: 15,
-        maxPages: 100,
-      ),
-    ]);
+    items
+      ..add(
+        const LocalToolCapability(
+          sourceFormat: 'svg',
+          targetFormat: 'png',
+          executionClass: ToolExecutionClass.local,
+          maxFileSizeMb: 15,
+        ),
+      )
+      // PDF operations — Class A
+      ..addAll(const [
+        LocalToolCapability(
+          sourceFormat: 'pdf',
+          targetFormat: 'pdf',
+          action: 'merge',
+          executionClass: ToolExecutionClass.local,
+          maxPages: 300,
+        ),
+        LocalToolCapability(
+          sourceFormat: 'pdf',
+          targetFormat: 'zip',
+          action: 'split',
+          executionClass: ToolExecutionClass.local,
+          maxPages: 300,
+        ),
+        LocalToolCapability(
+          sourceFormat: 'pdf',
+          targetFormat: 'pdf',
+          action: 'extract',
+          executionClass: ToolExecutionClass.local,
+          maxPages: 300,
+        ),
+        LocalToolCapability(
+          sourceFormat: 'pdf',
+          targetFormat: 'pdf',
+          action: 'rotate',
+          executionClass: ToolExecutionClass.local,
+          maxPages: 300,
+        ),
+        LocalToolCapability(
+          sourceFormat: 'pdf',
+          targetFormat: 'pdf',
+          action: 'protect',
+          executionClass: ToolExecutionClass.local,
+          maxPages: 300,
+        ),
+        LocalToolCapability(
+          sourceFormat: 'pdf',
+          targetFormat: 'pdf',
+          action: 'unlock',
+          executionClass: ToolExecutionClass.local,
+          maxPages: 300,
+        ),
+        LocalToolCapability(
+          sourceFormat: 'pdf',
+          targetFormat: 'jpg',
+          action: 'images',
+          executionClass: ToolExecutionClass.local,
+          maxPages: 100,
+        ),
+        LocalToolCapability(
+          sourceFormat: 'pdf',
+          targetFormat: 'png',
+          action: 'images',
+          executionClass: ToolExecutionClass.local,
+          maxPages: 100,
+        ),
+        LocalToolCapability(
+          sourceFormat: 'pdf',
+          targetFormat: 'txt',
+          executionClass: ToolExecutionClass.local,
+          maxPages: 300,
+        ),
+        LocalToolCapability(
+          sourceFormat: 'pdf',
+          targetFormat: 'pdf',
+          action: 'compress',
+          executionClass: ToolExecutionClass.localWithCaveat,
+        ),
+        // XLSX <-> CSV, Markdown -> HTML, TXT/HTML -> PDF
+        LocalToolCapability(
+          sourceFormat: 'xlsx',
+          targetFormat: 'csv',
+          executionClass: ToolExecutionClass.local,
+          maxFileSizeMb: 25,
+        ),
+        LocalToolCapability(
+          sourceFormat: 'csv',
+          targetFormat: 'xlsx',
+          executionClass: ToolExecutionClass.local,
+          maxFileSizeMb: 25,
+        ),
+        LocalToolCapability(
+          sourceFormat: 'md',
+          targetFormat: 'html',
+          executionClass: ToolExecutionClass.local,
+          maxFileSizeMb: 15,
+        ),
+        LocalToolCapability(
+          sourceFormat: 'txt',
+          targetFormat: 'pdf',
+          executionClass: ToolExecutionClass.local,
+          maxFileSizeMb: 15,
+        ),
+        LocalToolCapability(
+          sourceFormat: 'html',
+          targetFormat: 'pdf',
+          executionClass: ToolExecutionClass.localWithCaveat,
+          maxFileSizeMb: 15,
+          maxPages: 100,
+        ),
+      ]);
 
     return List.unmodifiable(items);
   }

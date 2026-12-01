@@ -3,7 +3,6 @@ import 'dart:typed_data';
 
 import 'package:dio/dio.dart';
 import 'package:share_plus/share_plus.dart';
-// ignore: depend_on_referenced_packages, transitive web interop for browser downloads
 import 'package:web/web.dart' as web;
 
 typedef DownloadProgressCallback =

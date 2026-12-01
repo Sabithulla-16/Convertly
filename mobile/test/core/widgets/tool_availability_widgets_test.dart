@@ -21,6 +21,7 @@ class _TestServerNotifier extends ServerStatusNotifier {
     state = initial;
   }
 
+  // ignore: use_setters_to_change_properties, test helper method
   void setTestState(ServerStatusState next) {
     state = next;
   }

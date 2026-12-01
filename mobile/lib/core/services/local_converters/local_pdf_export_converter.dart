@@ -76,7 +76,7 @@ abstract final class LocalPdfExportConverter {
 
       final outFile = File(request.outputPath);
       await outFile.writeAsBytes(zipBytes, flush: true);
-      onProgress(pageCount, pageCount, 1.0);
+      onProgress(pageCount, pageCount, 1);
 
       return LocalIsolateCompleted(
         outputPath: outFile.path,
@@ -119,7 +119,7 @@ abstract final class LocalPdfExportConverter {
     final text = buffer.toString();
     final outFile = File(request.outputPath);
     await outFile.writeAsString(text, flush: true);
-    onProgress(1, 1, 1.0);
+    onProgress(1, 1, 1);
 
     return LocalIsolateCompleted(
       outputPath: outFile.path,

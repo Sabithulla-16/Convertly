@@ -395,12 +395,9 @@ class LocalEngine implements ConversionEngine {
           sizeBytes: totalBytes,
           elapsedSeconds: 0,
           isLocal: true,
-          currentItem: 0,
           totalItems: inputs.length,
           progressFraction: 0,
         ),
-        stage: 'processing',
-        currentItem: 0,
         totalItems: inputs.length,
         fraction: 0,
       );
@@ -424,7 +421,6 @@ class LocalEngine implements ConversionEngine {
               totalItems: event.totalItems,
               progressFraction: event.fraction,
             ),
-            stage: 'processing',
             currentItem: event.currentItem,
             totalItems: event.totalItems,
             fraction: event.fraction,
@@ -460,12 +456,13 @@ class LocalEngine implements ConversionEngine {
         stage: 'done',
         currentItem: inputs.length,
         totalItems: inputs.length,
-        fraction: 1.0,
+        fraction: 1,
       );
     } on _LocalCancelledException {
       if (!_disposed) {
         emitState(const ConversionCancelled(), stage: 'cancelled');
       }
+      // ignore: avoid_catching_errors, surfaces friendly memory error to the user
     } on OutOfMemoryError {
       if (!_isCancelled && !_disposed) {
         emitState(
@@ -560,7 +557,6 @@ class LocalEngine implements ConversionEngine {
         request: request,
         handler: handler,
       ),
-      errorsAreFatal: true,
     );
 
     try {
@@ -625,8 +621,8 @@ class LocalEngine implements ConversionEngine {
 
   Future<void> _cleanupDir(Directory dir) async {
     try {
-      if (await dir.exists()) {
-        await dir.delete(recursive: true);
+      if (dir.existsSync()) {
+        dir.deleteSync(recursive: true);
       }
     } on Object catch (_) {
       // Best-effort temp cleanup.

@@ -61,6 +61,7 @@ dependencies:
   printing: ^5.14.3
   crypto: ^3.0.8
 
+  web: any
 dev_dependencies:
   flutter_test:
     sdk: flutter

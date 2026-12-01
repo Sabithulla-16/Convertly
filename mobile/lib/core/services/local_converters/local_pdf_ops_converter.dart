@@ -36,7 +36,7 @@ abstract final class LocalPdfOpsConverter {
     final mergedBytes = _buildMergedPdf(docs);
     final outFile = File(request.outputPath);
     await outFile.writeAsBytes(mergedBytes, flush: true);
-    onProgress(total, total, 1.0);
+    onProgress(total, total, 1);
 
     return LocalIsolateCompleted(
       outputPath: outFile.path,
@@ -74,7 +74,7 @@ abstract final class LocalPdfOpsConverter {
 
     final outFile = File(request.outputPath);
     await outFile.writeAsBytes(zipBytes, flush: true);
-    onProgress(groups.length, groups.length, 1.0);
+    onProgress(groups.length, groups.length, 1);
 
     return LocalIsolateCompleted(
       outputPath: outFile.path,
@@ -112,7 +112,7 @@ abstract final class LocalPdfOpsConverter {
     final outBytes = _buildSubsetPdf(doc, pages);
     final outFile = File(request.outputPath);
     await outFile.writeAsBytes(outBytes, flush: true);
-    onProgress(1, 1, 1.0);
+    onProgress(1, 1, 1);
 
     return LocalIsolateCompleted(
       outputPath: outFile.path,
@@ -158,7 +158,7 @@ abstract final class LocalPdfOpsConverter {
     final outBytes = _buildRotatedPdf(doc, targetPages, angle);
     final outFile = File(request.outputPath);
     await outFile.writeAsBytes(outBytes, flush: true);
-    onProgress(1, 1, 1.0);
+    onProgress(1, 1, 1);
 
     return LocalIsolateCompleted(
       outputPath: outFile.path,
@@ -191,7 +191,7 @@ abstract final class LocalPdfOpsConverter {
     final outBytes = _buildEncryptedPdf(doc, password);
     final outFile = File(request.outputPath);
     await outFile.writeAsBytes(outBytes, flush: true);
-    onProgress(1, 1, 1.0);
+    onProgress(1, 1, 1);
 
     return LocalIsolateCompleted(
       outputPath: outFile.path,
@@ -217,7 +217,7 @@ abstract final class LocalPdfOpsConverter {
     if (!doc.isEncrypted) {
       final outFile = File(request.outputPath);
       await outFile.writeAsBytes(bytes, flush: true);
-      onProgress(1, 1, 1.0);
+      onProgress(1, 1, 1);
       return LocalIsolateCompleted(
         outputPath: outFile.path,
         outputSizeBytes: bytes.length,
@@ -227,7 +227,7 @@ abstract final class LocalPdfOpsConverter {
     final outBytes = _buildUnlockedPdf(doc, password);
     final outFile = File(request.outputPath);
     await outFile.writeAsBytes(outBytes, flush: true);
-    onProgress(1, 1, 1.0);
+    onProgress(1, 1, 1);
 
     return LocalIsolateCompleted(
       outputPath: outFile.path,
@@ -808,6 +808,7 @@ class _ParsedPdf {
   final Map<String, Object?>? encryptDict;
   final Uint8List? fileIdBytes;
 
+  // ignore: prefer_constructors_over_static_methods, keeps parsing isolated in a helper method
   static _ParsedPdf parse(Uint8List bytes, {bool allowEncrypted = false}) {
     final text = latin1.decode(bytes);
     if (!text.startsWith('%PDF-')) {

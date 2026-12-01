@@ -70,7 +70,7 @@ abstract final class LocalImageConverter {
 
     final outFile = File(request.outputPath);
     await outFile.writeAsBytes(encoded, flush: true);
-    onProgress(1, 1, 1.0);
+    onProgress(1, 1, 1);
 
     return LocalIsolateCompleted(
       outputPath: outFile.path,

@@ -64,12 +64,14 @@ class _SplashScreenState extends ConsumerState<SplashScreen> {
   Future<void> _warmUpLocalState() async {
     // Load theme/haptics preferences, cached/snapshot formats, and local engine
     // without blocking on any network call.
-    ref.read(settingsServiceProvider).loadThemeMode();
-    ref.read(settingsServiceProvider).loadHapticsEnabled();
+    ref.read(settingsServiceProvider)
+      ..loadThemeMode()
+      ..loadHapticsEnabled();
     ref.read(formatsServiceProvider).loadFromDiskOrSnapshot();
-    ref.read(localEngineProvider);
-    // Start the background server monitor without awaiting it.
-    ref.read(serverStatusProvider);
+    ref
+      ..read(localEngineProvider)
+      // Start the background server monitor without awaiting it.
+      ..read(serverStatusProvider);
   }
 
   @override

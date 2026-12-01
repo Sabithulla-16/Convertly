@@ -26,9 +26,7 @@ void main() {
         routes: [
           GoRoute(
             path: '/',
-            builder: (_, _) => const SplashScreen(
-              minimumDisplayDuration: Duration(milliseconds: 2200),
-            ),
+            builder: (_, _) => const SplashScreen(),
           ),
           GoRoute(
             path: '/home',

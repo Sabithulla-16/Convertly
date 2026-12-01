@@ -31,7 +31,7 @@ abstract final class LocalDataConverter {
     final encoded = _encode(parsed, request.targetFormat);
     final outFile = File(request.outputPath);
     await outFile.writeAsString(encoded, flush: true);
-    onProgress(1, 1, 1.0);
+    onProgress(1, 1, 1);
 
     return LocalIsolateCompleted(
       outputPath: outFile.path,
@@ -146,11 +146,13 @@ abstract final class LocalDataConverter {
         return _objectsToCsv(data.values.first);
       }
       final headers = data.keys.map((e) => e.toString()).toList();
-      rows.add(headers);
-      rows.add(headers.map((h) => data[h] ?? '').toList());
+      rows
+        ..add(headers)
+        ..add(headers.map((h) => data[h] ?? '').toList());
     } else {
-      rows.add(['value']);
-      rows.add([data ?? '']);
+      rows
+        ..add(['value'])
+        ..add([data ?? '']);
     }
     return csv.encode(rows);
   }
@@ -222,8 +224,8 @@ abstract final class LocalDataConverter {
   }
 
   static String _sanitizeXmlTag(String raw) {
-    final cleaned = raw.replaceAll(RegExp(r'[^A-Za-z0-9_.-]'), '_');
-    if (cleaned.isEmpty || RegExp(r'^[0-9.-]').hasMatch(cleaned)) {
+    final cleaned = raw.replaceAll(RegExp('[^A-Za-z0-9_.-]'), '_');
+    if (cleaned.isEmpty || RegExp('^[0-9.-]').hasMatch(cleaned)) {
       return 'item_$cleaned';
     }
     return cleaned;
@@ -237,8 +239,9 @@ abstract final class LocalDataConverter {
       for (final entry in value.entries) {
         final v = entry.value;
         if (v is Map || v is List) {
-          buffer.writeln('$pad${entry.key}:');
-          buffer.writeln(_toYaml(v, indent + 1));
+          buffer
+            ..writeln('$pad${entry.key}:')
+            ..writeln(_toYaml(v, indent + 1));
         } else {
           buffer.writeln('$pad${entry.key}: ${_formatYamlScalar(v)}');
         }
@@ -253,8 +256,9 @@ abstract final class LocalDataConverter {
           final entries = item.entries.toList();
           final first = entries.first;
           if (first.value is Map || first.value is List) {
-            buffer.writeln('$pad- ${first.key}:');
-            buffer.writeln(_toYaml(first.value, indent + 2));
+            buffer
+              ..writeln('$pad- ${first.key}:')
+              ..writeln(_toYaml(first.value, indent + 2));
           } else {
             buffer.writeln(
               '$pad- ${first.key}: ${_formatYamlScalar(first.value)}',
@@ -263,8 +267,9 @@ abstract final class LocalDataConverter {
           for (var i = 1; i < entries.length; i++) {
             final e = entries[i];
             if (e.value is Map || e.value is List) {
-              buffer.writeln('$pad  ${e.key}:');
-              buffer.writeln(_toYaml(e.value, indent + 2));
+              buffer
+                ..writeln('$pad  ${e.key}:')
+                ..writeln(_toYaml(e.value, indent + 2));
             } else {
               buffer.writeln(
                 '$pad  ${e.key}: ${_formatYamlScalar(e.value)}',

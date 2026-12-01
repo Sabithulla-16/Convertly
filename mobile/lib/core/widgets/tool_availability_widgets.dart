@@ -121,7 +121,7 @@ class ToolAvailabilityCard extends StatelessWidget {
       opacity: isLocked ? 0.55 : 1.0,
       child: ImageFiltered(
         enabled: isLocked,
-        imageFilter: ImageFilter.blur(sigmaX: 2.0, sigmaY: 2.0),
+        imageFilter: ImageFilter.blur(sigmaX: 2, sigmaY: 2),
         child: child,
       ),
     );

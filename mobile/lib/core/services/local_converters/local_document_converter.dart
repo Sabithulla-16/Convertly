@@ -37,7 +37,7 @@ abstract final class LocalDocumentConverter {
     final encoded = csv.encode(rows);
     final outFile = File(request.outputPath);
     await outFile.writeAsString(encoded, flush: true);
-    onProgress(1, 1, 1.0);
+    onProgress(1, 1, 1);
 
     return LocalIsolateCompleted(
       outputPath: outFile.path,
@@ -87,7 +87,7 @@ abstract final class LocalDocumentConverter {
 
     final outFile = File(request.outputPath);
     await outFile.writeAsBytes(bytes, flush: true);
-    onProgress(1, 1, 1.0);
+    onProgress(1, 1, 1);
 
     return LocalIsolateCompleted(
       outputPath: outFile.path,
@@ -128,7 +128,7 @@ $body
 
     final outFile = File(request.outputPath);
     await outFile.writeAsString(html, flush: true);
-    onProgress(1, 1, 1.0);
+    onProgress(1, 1, 1);
 
     return LocalIsolateCompleted(
       outputPath: outFile.path,
@@ -144,28 +144,28 @@ $body
     final raw = await File(request.inputPaths.first).readAsString();
     final lines = const LineSplitter().convert(raw);
 
-    final doc = pw.Document();
-    doc.addPage(
-      pw.MultiPage(
-        pageFormat: PdfPageFormat.a4,
-        margin: const pw.EdgeInsets.all(36),
-        build: (_) => [
-          for (final line in lines)
-            pw.Padding(
-              padding: const pw.EdgeInsets.only(bottom: 4),
-              child: pw.Text(
-                line.isEmpty ? ' ' : line,
-                style: const pw.TextStyle(fontSize: 11, lineSpacing: 3),
+    final doc = pw.Document()
+      ..addPage(
+        pw.MultiPage(
+          pageFormat: PdfPageFormat.a4,
+          margin: const pw.EdgeInsets.all(36),
+          build: (_) => [
+            for (final line in lines)
+              pw.Padding(
+                padding: const pw.EdgeInsets.only(bottom: 4),
+                child: pw.Text(
+                  line.isEmpty ? ' ' : line,
+                  style: const pw.TextStyle(fontSize: 11, lineSpacing: 3),
+                ),
               ),
-            ),
-        ],
-      ),
-    );
+          ],
+        ),
+      );
 
     final pdfBytes = await doc.save();
     final outFile = File(request.outputPath);
     await outFile.writeAsBytes(pdfBytes, flush: true);
-    onProgress(1, 1, 1.0);
+    onProgress(1, 1, 1);
 
     return LocalIsolateCompleted(
       outputPath: outFile.path,
@@ -184,8 +184,8 @@ $body
     final warnings = <String>[];
     try {
       // Printing.convertHtml requires a platform channel (available on Android/iOS).
+      // ignore: deprecated_member_use
       pdfBytes = await Printing.convertHtml(
-        format: PdfPageFormat.a4,
         html: rawHtml,
       );
     } on Object {
@@ -200,39 +200,39 @@ $body
           )
           .replaceAll(RegExp(r'<br\s*/?>', caseSensitive: false), '\n')
           .replaceAll(
-            RegExp(r'</(p|div|h[1-6]|li|tr)>', caseSensitive: false),
+            RegExp('</(p|div|h[1-6]|li|tr)>', caseSensitive: false),
             '\n',
           )
-          .replaceAll(RegExp(r'<[^>]+>'), '')
+          .replaceAll(RegExp('<[^>]+>'), '')
           .replaceAll('&nbsp;', ' ')
           .replaceAll('&amp;', '&')
           .replaceAll('&lt;', '<')
           .replaceAll('&gt;', '>')
           .trim();
 
-      final doc = pw.Document();
-      doc.addPage(
-        pw.MultiPage(
-          pageFormat: PdfPageFormat.a4,
-          margin: const pw.EdgeInsets.all(36),
-          build: (_) => [
-            for (final line in const LineSplitter().convert(plainText))
-              pw.Padding(
-                padding: const pw.EdgeInsets.only(bottom: 4),
-                child: pw.Text(
-                  line.isEmpty ? ' ' : line,
-                  style: const pw.TextStyle(fontSize: 11, lineSpacing: 3),
+      final doc = pw.Document()
+        ..addPage(
+          pw.MultiPage(
+            pageFormat: PdfPageFormat.a4,
+            margin: const pw.EdgeInsets.all(36),
+            build: (_) => [
+              for (final line in const LineSplitter().convert(plainText))
+                pw.Padding(
+                  padding: const pw.EdgeInsets.only(bottom: 4),
+                  child: pw.Text(
+                    line.isEmpty ? ' ' : line,
+                    style: const pw.TextStyle(fontSize: 11, lineSpacing: 3),
+                  ),
                 ),
-              ),
-          ],
-        ),
-      );
+            ],
+          ),
+        );
       pdfBytes = await doc.save();
     }
 
     final outFile = File(request.outputPath);
     await outFile.writeAsBytes(pdfBytes, flush: true);
-    onProgress(1, 1, 1.0);
+    onProgress(1, 1, 1);
 
     return LocalIsolateCompleted(
       outputPath: outFile.path,

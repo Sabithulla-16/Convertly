@@ -491,7 +491,6 @@ class RemoteEngine implements ConversionEngine {
             sizeBytes: job.sizeBytes,
             elapsedSeconds: elapsed,
           ),
-          stage: 'processing',
         );
         _scheduleNextPoll();
       case BackendJobStatus.done:
@@ -501,7 +500,7 @@ class RemoteEngine implements ConversionEngine {
         _emit(
           ConversionDone(job: job),
           stage: 'done',
-          fraction: 1.0,
+          fraction: 1,
           closeAfter: true,
         );
       case BackendJobStatus.failed:
@@ -657,7 +656,6 @@ class RemoteEngine implements ConversionEngine {
           elapsedSeconds: current.elapsedSeconds,
           retryAfterSeconds: remaining,
         ),
-        stage: 'processing',
       );
     }
   }
@@ -692,7 +690,6 @@ class RemoteEngine implements ConversionEngine {
             elapsedSeconds: elapsed,
             retryAfterSeconds: current.retryAfterSeconds,
           ),
-          stage: 'processing',
         );
       }
     });

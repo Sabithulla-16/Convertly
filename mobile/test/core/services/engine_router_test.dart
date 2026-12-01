@@ -35,7 +35,7 @@ Future<LocalIsolateCompleted> _echoHandler(
   final inputBytes = await File(request.inputPaths.first).readAsBytes();
   final outFile = File(request.outputPath);
   await outFile.writeAsBytes(inputBytes);
-  onProgress(request.inputPaths.length, request.inputPaths.length, 1.0);
+  onProgress(request.inputPaths.length, request.inputPaths.length, 1);
   return LocalIsolateCompleted(
     outputPath: outFile.path,
     outputSizeBytes: inputBytes.length,
