@@ -35,7 +35,9 @@ void main() {
 
         expect(snapshot.pairs, isNotEmpty);
         for (final pair in snapshot.pairs) {
-          final hasDirect = handlers.containsKey('${pair.source}->${pair.target}');
+          final hasDirect = handlers.containsKey(
+            '${pair.source}->${pair.target}',
+          );
           final hasImagesOp = handlers.containsKey(
             'op:images:${pair.source}->${pair.target}',
           );
@@ -256,11 +258,36 @@ void main() {
         prefs: prefs,
       )..loadFromDiskOrSnapshot();
       final compressOp = ToolOperationsCatalog.byId('compress_pdf')!;
-      expect(ToolOperationsCatalog.isAvailable(compressOp, formatsService), isFalse);
+      expect(
+        ToolOperationsCatalog.isAvailable(compressOp, formatsService),
+        isFalse,
+      );
     });
 
     test('ServerStatusNotifier is unused when serverToolsEnabled is false', () {
       expect(const ServerOffline(), isA<ServerStatusState>());
+    });
+
+    test('store-listing.md mentions every local format family in catalog', () {
+      final listingFile = File('../docs/compliance/store-listing.md');
+      if (!listingFile.existsSync()) return;
+      final listingText = listingFile.readAsStringSync().toUpperCase();
+
+      final formats = <String>{};
+      for (final cap in LocalCapabilitiesCatalog.all) {
+        formats
+          ..add(cap.sourceFormat.toUpperCase())
+          ..add(cap.targetFormat.toUpperCase());
+      }
+      for (final fmt in formats) {
+        expect(
+          listingText.contains(fmt),
+          isTrue,
+          reason: 'store-listing.md is missing local format $fmt',
+        );
+      }
+      expect(listingText.contains('DOCX'), isFalse);
+      expect(listingText.contains('PPTX'), isFalse);
     });
   });
 }

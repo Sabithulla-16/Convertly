@@ -1,0 +1,33 @@
+# Convertly
+
+**Convertly** is an offline-first, on-device file converter and document scanner built with Flutter.
+
+> **v1.0.0 Release Mode:** Runs **100% offline / local-only** (`AppConfig.serverToolsEnabled = false`). All visible conversions and Document Scanner captures execute on-device with no backend calls, no account, and no `INTERNET` permission in release builds. See [docs/server-tools-reenable.md](docs/server-tools-reenable.md) for re-enabling server tools in a future release.
+
+---
+
+## Architecture (`mobile/`)
+- **State & Routing:** `flutter_riverpod` + `go_router` (4-tab shell: `Home`, `Tools`, `Scan`, `Settings`).
+- **On-Device Conversion Engine (`LocalEngine` + `LocalConvertersRegistry`):**
+  - Background worker isolate + `Isolate.run` for images (`image`, `flutter_image_compress`), PDFs (`pdf`, `pdfrx`, pure-Dart PDF builder), structured data (`csv`, `xml`, `yaml`, `dart:convert`), spreadsheets (`excel`), and text/markup (`markdown`, `printing`).
+  - Single shared `DeviceFileSaver` saving to `Downloads/Convertly` (Android) and `Files > Convertly` (iOS).
+- **Document Scanner:** `camera` + `opencv_dart` (`OpenCvEdgeDetector` -> `GradientEdgeDetector` fallback), non-destructive crop/filters/adjustments, streaming PDF/image export, and local JSON `ScanRecordStore`.
+
+## Setup, Run, Test & Build
+```powershell
+cd mobile
+flutter pub get
+flutter analyze
+flutter test
+```
+
+### Release Builds (Local-Only, Obfuscated)
+```powershell
+cd mobile
+flutter build apk --release --split-per-abi --obfuscate --split-debug-info=../../convertly-symbols
+flutter build appbundle --release --obfuscate --split-debug-info=../../convertly-symbols
+```
+*(Configure `mobile/android/key.properties` from `mobile/android/key.properties.example` before signing for Google Play.)*
+
+## Documentation
+See [docs/README.md](docs/README.md) for the full documentation index.
