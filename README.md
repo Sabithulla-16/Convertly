@@ -2,9 +2,14 @@
 
 **Convertly** is an offline-first, on-device file converter and document scanner built with Flutter.
 
-> **v1.0.0 Release Mode:** Runs **100% offline / local-only** (`AppConfig.serverToolsEnabled = false`). All visible conversions and Document Scanner captures execute on-device with no backend calls, no account, and no `INTERNET` permission in release builds. See [docs/server-tools-reenable.md](docs/server-tools-reenable.md) for re-enabling server tools in a future release.
+> **v1.0.0 Release Mode:** Runs **100% offline / local-only** (`AppConfig.serverToolsEnabled = false`). All visible conversions and Document Scanner captures execute on-device with no backend calls, no account, and no `INTERNET` permission in release builds.
 
 ---
+
+## Prebuilt Release APKs (`releases/`)
+* `releases/app-arm64-v8a-release.apk` — 64-bit ARM (recommended for modern Android phones)
+* `releases/app-armeabi-v7a-release.apk` — 32-bit ARM (older Android phones)
+* `releases/app-x86_64-release.apk` — 64-bit x86
 
 ## Architecture (`mobile/`)
 - **State & Routing:** `flutter_riverpod` + `go_router` (4-tab shell: `Home`, `Tools`, `Scan`, `Settings`).
@@ -28,6 +33,3 @@ flutter build apk --release --split-per-abi --obfuscate --split-debug-info=../..
 flutter build appbundle --release --obfuscate --split-debug-info=../../convertly-symbols
 ```
 *(Configure `mobile/android/key.properties` from `mobile/android/key.properties.example` before signing for Google Play.)*
-
-## Documentation
-See [docs/README.md](docs/README.md) for the full documentation index.
