@@ -167,6 +167,8 @@ void main() {
     (tester) async {
       final formatsService = await buildFormatsService();
       final prefs = await SharedPreferences.getInstance();
+      await tester.binding.setSurfaceSize(const Size(360, 720));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
       final errors = <FlutterErrorDetails>[];
       final oldHandler = FlutterError.onError;
       FlutterError.onError = errors.add;

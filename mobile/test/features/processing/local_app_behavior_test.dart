@@ -70,7 +70,7 @@ void main() {
 
       expect(find.text('Processing on your device'), findsWidgets);
       expect(find.text('Item 1 of 2'), findsOneWidget);
-      expect(find.text('Uploading file'), findsNothing);
+      expect(find.textContaining('Uploading file'), findsNothing);
     },
   );
 

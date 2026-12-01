@@ -350,8 +350,9 @@ void main() {
         ),
         (_, _, _) {},
       );
-      expect(res.outputSizeBytes, greaterThanOrEqualTo(0));
+      expect(res.outputSizeBytes, greaterThan(0));
       expect(File(txtOut).existsSync(), isTrue);
+      expect(await File(txtOut).readAsString(), contains('ConvertlyOffline'));
     });
   });
 
