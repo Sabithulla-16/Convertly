@@ -14,9 +14,6 @@
   <a href="https://github.com/Sabithulla-16/Convertly/releases/latest">
     <img src="https://img.shields.io/github/v/release/Sabithulla-16/Convertly?style=flat-square&color=10B981&label=Release" alt="Latest Release" />
   </a>
-  <a href="https://github.com/Sabithulla-16/Convertly/actions/workflows/mobile-ci.yml">
-    <img src="https://img.shields.io/github/actions/workflow/status/Sabithulla-16/Convertly/mobile-ci.yml?style=flat-square&label=Mobile%20CI" alt="Mobile CI" />
-  </a>
   <a href="https://github.com/Sabithulla-16/Convertly/releases/latest">
     <img src="https://img.shields.io/github/downloads/Sabithulla-16/Convertly/total?style=flat-square&color=10B981&label=Downloads" alt="Total Downloads" />
   </a>
