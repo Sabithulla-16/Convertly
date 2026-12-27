@@ -20,13 +20,6 @@
   <a href="https://github.com/Sabithulla-16/Convertly/releases/latest">
     <img src="https://img.shields.io/github/downloads/Sabithulla-16/Convertly/total?style=flat-square&color=10B981&label=Downloads" alt="Total Downloads" />
   </a>
-  <a href="https://github.com/Sabithulla-16/Convertly/stargazers">
-    <img src="https://img.shields.io/github/stars/Sabithulla-16/Convertly?style=flat-square&color=F59E0B&label=Stars" alt="GitHub Stars" />
-  </a>
-  <a href="https://github.com/Sabithulla-16/Convertly/issues">
-    <img src="https://img.shields.io/github/issues/Sabithulla-16/Convertly?style=flat-square&color=EF4444&label=Issues" alt="Open Issues" />
-  </a>
-  <img src="https://img.shields.io/github/last-commit/Sabithulla-16/Convertly?style=flat-square&color=10B981&label=Last%20Commit" alt="Last Commit" />
   <img src="https://img.shields.io/github/repo-size/Sabithulla-16/Convertly?style=flat-square&color=6366F1&label=Repo%20Size" alt="Repo Size" />
 </p>
 
@@ -37,8 +30,6 @@
   <img src="https://img.shields.io/badge/OpenCV-On--Device-5C3EE8?style=flat-square&logo=opencv&logoColor=white" alt="OpenCV On-Device" />
   <img src="https://img.shields.io/badge/Platform-Android%20%7C%20iOS-059669?style=flat-square&logo=android&logoColor=white" alt="Platform Android and iOS" />
   <img src="https://img.shields.io/badge/Privacy-100%25%20Offline-064E3B?style=flat-square" alt="100% Offline" />
-  <img src="https://img.shields.io/badge/INTERNET%20Permission-Removed-064E3B?style=flat-square" alt="INTERNET Permission Removed" />
-  <img src="https://img.shields.io/badge/PRs-Welcome-10B981?style=flat-square" alt="PRs Welcome" />
 </p>
 
 <p align="center">
