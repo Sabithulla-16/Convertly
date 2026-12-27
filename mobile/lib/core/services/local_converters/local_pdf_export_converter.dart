@@ -242,7 +242,7 @@ abstract final class LocalPdfExportConverter {
 
   static String _extractFallbackText(Uint8List bytes) {
     final raw = latin1.decode(bytes);
-    final matches = _extractTjText(raw);
+    final matches = _extractPdfTextOperators(raw);
     if (matches.isNotEmpty) return matches.join('\n');
 
     // Also inspect FlateDecode-compressed PDF streams.
@@ -251,6 +251,11 @@ abstract final class LocalPdfExportConverter {
     while (true) {
       final streamIdx = raw.indexOf('stream', searchFrom);
       if (streamIdx == -1) break;
+      // Avoid matching the trailing "stream" inside "endstream".
+      if (streamIdx >= 3 && raw.substring(streamIdx - 3, streamIdx) == 'end') {
+        searchFrom = streamIdx + 6;
+        continue;
+      }
       var dataStart = streamIdx + 6;
       if (dataStart < bytes.length && bytes[dataStart] == 0x0D) dataStart++;
       if (dataStart < bytes.length && bytes[dataStart] == 0x0A) dataStart++;
@@ -262,7 +267,7 @@ abstract final class LocalPdfExportConverter {
       if (dataEnd > dataStart) {
         try {
           final inflated = zlib.decode(bytes.sublist(dataStart, dataEnd));
-          extracted.addAll(_extractTjText(latin1.decode(inflated)));
+          extracted.addAll(_extractPdfTextOperators(latin1.decode(inflated)));
         } on Object {
           // Ignore non-zlib or malformed streams in fallback mode.
         }
@@ -272,10 +277,34 @@ abstract final class LocalPdfExportConverter {
     return extracted.join('\n');
   }
 
-  static List<String> _extractTjText(String content) {
-    return RegExp(r'\(([^()\\]*(?:\\.[^()\\]*)*)\)\s*Tj')
-        .allMatches(content)
-        .map((m) => m.group(1)!.replaceAll(r'\(', '(').replaceAll(r'\)', ')'))
-        .toList();
+  static List<String> _extractPdfTextOperators(String content) {
+    final stringLiteral = RegExp(r'\(([^()\\]*(?:\\.[^()\\]*)*)\)');
+    final operatorPattern = RegExp(
+      r'\(([^()\\]*(?:\\.[^()\\]*)*)\)\s*Tj|\[((?:[^\]\\]|\\.)*)\]\s*TJ',
+    );
+    final results = <String>[];
+    for (final match in operatorPattern.allMatches(content)) {
+      final tj = match.group(1);
+      if (tj != null) {
+        results.add(_unescapePdfLiteral(tj));
+        continue;
+      }
+      final arrayBody = match.group(2);
+      if (arrayBody != null) {
+        final joined = stringLiteral
+            .allMatches(arrayBody)
+            .map((m) => _unescapePdfLiteral(m.group(1)!))
+            .join();
+        if (joined.isNotEmpty) {
+          results.add(joined);
+        }
+      }
+    }
+    return results;
   }
+
+  static String _unescapePdfLiteral(String value) => value
+      .replaceAll(r'\(', '(')
+      .replaceAll(r'\)', ')')
+      .replaceAll(r'\\', r'\');
 }
